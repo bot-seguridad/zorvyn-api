@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "channel": "stable",
-  "releasedAt": "2026-12-10T10:37:33Z",
+  "releasedAt": "2026-12-10T11:49:35Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.2.tar.gz",
-  "sha256": "ba0b2f08501c3de191e1454646fa600da773be9b9a392630eb894d923bfe03df",
-  "notes": "Zorvyn API v1.8.2: YouTube audio/video consulta NeoXR directamente con type, quality y API_KEY privada; devuelve el enlace del proveedor sin descarga intermedia desde la VPS."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.3.tar.gz",
+  "sha256": "ae1434a5b58cd7ef91626755e0b6935e45c53c9880a5d0883bda7a61ec62ce5b",
+  "notes": "Zorvyn API v1.8.3: agrega /api/spotify y /api/spotify-search mediante el gateway NeoXR; conserva API_KEY en .env y actualiza sobre la instalación activa."
 }
