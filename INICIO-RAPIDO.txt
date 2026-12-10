@@ -16,3 +16,9 @@ DESPUÉS:
 
 No publiques .env ni API_KEY. Requisitos: Node.js 22+ y tar.
 Repositorio: https://github.com/bot-seguridad/zorvyn-api
+
+SPOTIFY MEDIANTE NEOXR:
+- /api/spotify?url=SPOTIFY_URL
+- /api/spotify-search?q=Daft+Punk
+
+Ambos endpoints usan UPSTREAM_URL y API_KEY del .env privado. La clave no se expone en la URL pública ni se publica en GitHub.
