@@ -1,6 +1,6 @@
 # Zorvyn API
 
-Versión de la API: **1.8.2**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
+Versión de la API: **1.8.3**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
 
 ## Migración del actualizador (una sola vez)
 
@@ -21,6 +21,17 @@ Al arrancar, el nuevo `index.js`:
 Las nuevas versiones se descargan primero en una carpeta temporal `.zorvyn/staging-*`, se verifican con SHA-256 y se prueban. Después se aplican sobre la misma carpeta activa, sin crear `.zorvyn/releases/1.8.3`, `.zorvyn/releases/1.8.4`, etc. Se preservan `.env` y los archivos locales que no estén en el paquete; los archivos reemplazados tienen backup para rollback si falla `/health`.
 
 El `index.js` de la raíz también se actualiza para que el mecanismo siga vigente en futuras versiones.
+
+## Spotify mediante NeoXR
+
+Los dos endpoints usan el gateway NeoXR configurado en `UPSTREAM_URL` y la misma `API_KEY` privada del archivo `.env`. La clave se agrega únicamente en la solicitud servidor-a-servidor y nunca se acepta desde el cliente.
+
+- `GET /api/spotify?url=SPOTIFY_URL` consulta una canción, álbum, artista o playlist.
+- `GET /api/spotify-search?q=TEXTO` busca contenido en Spotify.
+
+Ejemplo de búsqueda: `/api/spotify-search?q=Daft+Punk`.
+
+Las rutas se muestran en `/catalog`, `/sections` y `/openapi.json`. Se publican como no verificadas hasta comprobar una respuesta real de la cuenta NeoXR.
 
 ## Seguridad
 
