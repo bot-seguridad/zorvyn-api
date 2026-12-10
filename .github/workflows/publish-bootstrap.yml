@@ -1,0 +1,154 @@
+name: Publish Zorvyn API bootstrap bundle
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".bootstrap/bundle.b64"
+      - ".github/workflows/publish-bootstrap.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Decode, test and prepare release
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          import datetime
+          import hashlib
+          import io
+          import json
+          import re
+          import shutil
+          import subprocess
+          import tarfile
+          import zipfile
+          from pathlib import Path
+
+          version = "1.8.1"
+          payload_file = Path(".bootstrap/bundle.b64")
+          encoded = payload_file.read_text(encoding="ascii").strip()
+          bundle = base64.b64decode(encoded, validate=True)
+          digest = hashlib.sha256(bundle).hexdigest()
+
+          build = Path("build")
+          shutil.rmtree(build, ignore_errors=True)
+          build.mkdir(parents=True)
+
+          with tarfile.open(fileobj=io.BytesIO(bundle), mode="r:gz") as archive:
+              members = archive.getmembers()
+              for member in members:
+                  member_path = Path(member.name)
+                  if member_path.is_absolute() or ".." in member_path.parts or member.issym() or member.islnk():
+                      raise SystemExit("Unsafe path or link found in release bundle")
+              archive.extractall(build, filter="data")
+
+          server_text = (build / "server.js").read_text(encoding="utf-8")
+          match = re.search(r"\bconst\s+VERSION\s*=\s*['\"]([^'\"]+)['\"]", server_text)
+          if not match or match.group(1) != version:
+              raise SystemExit("server.js version does not match release version")
+
+          package = json.loads((build / "package.json").read_text(encoding="utf-8"))
+          if package.get("version") != version:
+              raise SystemExit("package.json version does not match release version")
+
+          tests = sorted((build / "tests").glob("*.test.js"))
+          if not tests:
+              raise SystemExit("Release bundle has no tests")
+          subprocess.run(["node", "--test", *[str(test) for test in tests]], check=True)
+
+          release_path = Path("releases") / f"zorvyn-api-v{version}.tar.gz"
+          release_path.parent.mkdir(parents=True, exist_ok=True)
+          release_path.write_bytes(bundle)
+
+          latest = {
+              "schemaVersion": 1,
+              "app": "zorvyn-api",
+              "version": version,
+              "channel": "stable",
+              "releasedAt": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+              "minimumNodeVersion": "22",
+              "bundleUrl": f"https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v{version}.tar.gz",
+              "sha256": digest,
+              "notes": "Zorvyn API v1.8.1: supervisor y actualizador GitHub, verificación SHA-256, pruebas previas, preservación de .env y rollback."
+          }
+          Path("latest.json").write_text(json.dumps(latest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          for name in (".env.example", ".gitignore", "package.json", "index.js"):
+              shutil.copy2(build / name, name)
+
+          readme = f"""# Zorvyn API
+
+          **Versión estable:** v{version}
+
+          API con catálogo de rutas, interfaz web, conversor de YouTube y enlaces temporales. Incluye un supervisor que consulta este repositorio y aplica actualizaciones verificadas.
+
+          ## Instalación
+
+          Requisitos: Linux, Node.js 22 o superior y el comando tar.
+
+          1. Copiá el archivo index.js a la carpeta de tu aplicación. En una instalación existente, dejalo junto al server.js y al .env actual.
+          2. En el panel del servidor, configurá el inicio como node index.js.
+          3. No reemplaces ni subas tu .env. El actualizador lo conserva y lo copia a cada versión instalada.
+
+          En una instalación nueva, index.js descarga la versión estable desde latest.json. En una instalación existente, inicia la versión actual y consulta GitHub cada cinco minutos.
+
+          ## Actualizaciones
+
+          El supervisor compara versiones, descarga el paquete desde releases/, comprueba SHA-256, ejecuta las pruebas y valida /health. Si la nueva versión no arranca correctamente, intenta volver a la anterior.
+
+          ## Archivos
+
+          - index.js: instalador y supervisor que se copia al servidor.
+          - latest.json: manifiesto público consultado por el servidor.
+          - releases/: paquetes versionados de la API.
+          - Zorvyn-API-GitHub-v{version}.zip: proyecto completo para descargar.
+
+          **Seguridad:** nunca publiques .env, API keys, tokens ni contraseñas. El repositorio contiene únicamente .env.example.
+          """
+          Path("README.md").write_text(readme, encoding="utf-8")
+
+          zip_path = Path(f"Zorvyn-API-GitHub-v{version}.zip")
+          with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for file in sorted(build.rglob("*")):
+                  if file.is_file():
+                      zf.write(file, file.relative_to(build).as_posix())
+              zf.write("README.md", "README.md")
+              zf.write("latest.json", "latest.json")
+
+          shutil.rmtree(build)
+          payload_file.unlink()
+          try:
+              payload_file.parent.rmdir()
+          except OSError:
+              pass
+
+          print(f"Prepared Zorvyn API v{version}; SHA-256 {digest}")
+          PY
+
+      - name: Commit published files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No generated files to commit"
+            exit 0
+          fi
+          git commit -m "release: publish Zorvyn API v1.8.1"
+          git push
