@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "app": "zorvyn-api",
+  "version": "1.8.1",
+  "channel": "stable",
+  "releasedAt": "2026-12-10T09:18:12Z",
+  "minimumNodeVersion": "22",
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.1.tar.gz",
+  "sha256": "1f4e8b68a61a1536e0e16769c9eb0cfae9590b056d9cf22408fbb45be549d136",
+  "notes": "Zorvyn API v1.8.1: supervisor y actualizador GitHub, verificación SHA-256, pruebas previas, preservación de .env y rollback."
+}
