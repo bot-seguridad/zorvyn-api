@@ -1133,5 +1133,41 @@
     "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&format=mp4&quality=720p",
     "verified": false,
     "handler": "neoxr-youtube"
+  },
+  "spotify": {
+    "path": "/spotify",
+    "methods": [
+      "GET"
+    ],
+    "category": "Música",
+    "description": "Consultar información de una canción, álbum, artista o playlist de Spotify",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F4uLU6hMCjMI75M1A2tKUQC",
+    "verified": false,
+    "evidence": "provider"
+  },
+  "spotify-search": {
+    "path": "/spotify-search",
+    "methods": [
+      "GET"
+    ],
+    "category": "Música",
+    "description": "Buscar canciones, artistas, álbumes o playlists en Spotify",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "Daft Punk"
+      }
+    ],
+    "example": "?q=Daft+Punk",
+    "verified": false,
+    "evidence": "provider"
   }
 }
