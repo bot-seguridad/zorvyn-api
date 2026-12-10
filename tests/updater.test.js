@@ -11,7 +11,12 @@ const {
   parseEnvFile,
   validateManifest,
   validateManifestUrl,
-  validateArchive
+  validateArchive,
+  findEnvSource,
+  ensureRootEnv,
+  applyStagedRelease,
+  rollbackStagedRelease,
+  commitStagedRelease
 } = require('../index.js');
 
 test('versiones semánticas: valida y compara correctamente', () => {
@@ -83,5 +88,75 @@ test('paquete tar.gz: acepta archivos normales y rechaza enlaces simbólicos', (
     assert.throws(() => validateArchive(unsafeArchive), /enlaces|rutas/i);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
+test('migración .env: recupera la configuración de una versión anterior a la raíz', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zorvyn-env-migrate-'));
+  const releases = path.join(root, '.zorvyn', 'releases');
+  const active = path.join(releases, '1.8.2');
+  const previous = path.join(releases, '1.8.1');
+  try {
+    fs.mkdirSync(active, { recursive: true });
+    fs.mkdirSync(previous, { recursive: true });
+    fs.writeFileSync(path.join(previous, '.env'), 'API_KEY=clave-local-segura\nPORT=3030\n');
+    assert.equal(findEnvSource(active, root, releases), path.join(previous, '.env'));
+    assert.equal(ensureRootEnv(active, root, releases), path.join(root, '.env'));
+    assert.equal(fs.readFileSync(path.join(root, '.env'), 'utf8'), 'API_KEY=clave-local-segura\nPORT=3030\n');
+    assert.equal((fs.statSync(path.join(root, '.env')).mode & 0o777), 0o600);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('actualización in-place: reemplaza archivos sin crear otra versión y conserva .env/datos locales', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zorvyn-in-place-'));
+  const target = path.join(root, '.zorvyn', 'releases', '1.8.2');
+  const staging = path.join(root, '.zorvyn', 'staging-1.8.3');
+  const store = path.join(root, '.zorvyn');
+  try {
+    fs.mkdirSync(target, { recursive: true });
+    fs.mkdirSync(path.join(staging, 'public'), { recursive: true });
+    fs.writeFileSync(path.join(target, 'server.js'), 'old server');
+    fs.writeFileSync(path.join(target, '.env'), 'API_KEY=mi-clave\n');
+    fs.writeFileSync(path.join(target, 'custom-data.json'), '{"custom":true}');
+    fs.writeFileSync(path.join(root, 'index.js'), 'old bootstrap');
+    fs.writeFileSync(path.join(staging, 'server.js'), 'new server');
+    fs.writeFileSync(path.join(staging, 'index.js'), 'new bootstrap');
+    fs.writeFileSync(path.join(staging, 'public', 'index.html'), 'new page');
+
+    const transaction = applyStagedRelease(staging, target, store, root);
+    assert.equal(fs.readFileSync(path.join(target, 'server.js'), 'utf8'), 'new server');
+    assert.equal(fs.readFileSync(path.join(target, '.env'), 'utf8'), 'API_KEY=mi-clave\n');
+    assert.equal(fs.readFileSync(path.join(target, 'custom-data.json'), 'utf8'), '{"custom":true}');
+    assert.equal(fs.readFileSync(path.join(root, 'index.js'), 'utf8'), 'new bootstrap');
+    assert.equal(fs.existsSync(path.join(root, '.zorvyn', 'releases', '1.8.3')), false);
+
+    rollbackStagedRelease(transaction, target);
+    assert.equal(fs.readFileSync(path.join(target, 'server.js'), 'utf8'), 'old server');
+    assert.equal(fs.readFileSync(path.join(target, '.env'), 'utf8'), 'API_KEY=mi-clave\n');
+    assert.equal(fs.existsSync(path.join(target, 'public', 'index.html')), false);
+    assert.equal(fs.readFileSync(path.join(root, 'index.js'), 'utf8'), 'old bootstrap');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('actualización in-place: commit conserva cambios y elimina la copia temporal de rollback', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zorvyn-in-place-commit-'));
+  const target = path.join(root, 'app');
+  const staging = path.join(root, 'staging');
+  try {
+    fs.mkdirSync(target, { recursive: true });
+    fs.mkdirSync(staging, { recursive: true });
+    fs.writeFileSync(path.join(target, 'server.js'), 'old');
+    fs.writeFileSync(path.join(staging, 'server.js'), 'new');
+    const transaction = applyStagedRelease(staging, target, root, root);
+    commitStagedRelease(transaction);
+    assert.equal(fs.readFileSync(path.join(target, 'server.js'), 'utf8'), 'new');
+    assert.equal(fs.existsSync(transaction.backupDir), false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });

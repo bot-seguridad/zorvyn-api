@@ -7,8 +7,9 @@
  *   node index.js
  *
  * The updater reads latest.json from the public GitHub repository, verifies the
- * SHA-256 of the release bundle, runs the project's tests, preserves the root
- * .env, and switches releases with rollback if the new server fails healthcheck.
+ * SHA-256 of the release bundle, runs tests, migrates/preserves .env, and applies
+ * updates over the existing installation directory with rollback. No per-version
+ * release folders are created after the first installation.
  * No GitHub token, npm install, database, or external updater dependency required.
  */
 
@@ -235,14 +236,129 @@ function validateArchive(archivePath) {
   }
 }
 
-function copyRootEnv(targetDir) {
-  if (fs.existsSync(ENV_FILE)) {
-    const destination = path.join(targetDir, '.env');
-    if (path.resolve(ENV_FILE) !== path.resolve(destination)) {
-      fs.copyFileSync(ENV_FILE, destination);
-    }
-    try { fs.chmodSync(destination, 0o600); } catch {}
+function findEnvSource(preferredDir = null, rootDir = ROOT, releasesDir = RELEASES) {
+  const candidates = [];
+  if (preferredDir) candidates.push(path.join(preferredDir, '.env'));
+  if (fs.existsSync(releasesDir)) {
+    const releaseDirs = fs.readdirSync(releasesDir, { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .sort((a, b) => {
+        try { return compareVersions(b, a); } catch { return b.localeCompare(a); }
+      });
+    for (const name of releaseDirs) candidates.push(path.join(releasesDir, name, '.env'));
   }
+  candidates.push(path.join(rootDir, '.env'));
+  return candidates.find(file => fs.existsSync(file) && fs.statSync(file).isFile()) || null;
+}
+
+function ensureRootEnv(preferredDir = null, rootDir = ROOT, releasesDir = RELEASES) {
+  const rootEnv = path.join(rootDir, '.env');
+  if (fs.existsSync(rootEnv)) return rootEnv;
+  const source = findEnvSource(preferredDir, rootDir, releasesDir);
+  if (!source || path.resolve(source) === path.resolve(rootEnv)) return null;
+  fs.mkdirSync(rootDir, { recursive: true });
+  fs.copyFileSync(source, rootEnv);
+  try { fs.chmodSync(rootEnv, 0o600); } catch {}
+  log('Configuración .env recuperada de la instalación anterior y guardada en la raíz');
+  return rootEnv;
+}
+
+function copyRootEnv(targetDir) {
+  ensureRootEnv(targetDir);
+  if (!fs.existsSync(ENV_FILE)) return;
+  const destination = path.join(targetDir, '.env');
+  if (path.resolve(ENV_FILE) !== path.resolve(destination)) {
+    fs.copyFileSync(ENV_FILE, destination);
+  }
+  try { fs.chmodSync(destination, 0o600); } catch {}
+}
+
+function walkRegularFiles(dir, relative = '') {
+  const result = [];
+  for (const entry of fs.readdirSync(path.join(dir, relative || '.'), { withFileTypes: true })) {
+    const rel = relative ? relative + '/' + entry.name : entry.name;
+    if (entry.isSymbolicLink()) throw new Error('La actualización contiene un enlace simbólico no permitido');
+    if (entry.isDirectory()) result.push(...walkRegularFiles(dir, rel));
+    else if (entry.isFile()) result.push(rel);
+    else throw new Error('La actualización contiene un tipo de archivo no permitido');
+  }
+  return result;
+}
+
+function applyStagedRelease(stagingDir, targetDir, storeDir = STORE, rootDir = ROOT) {
+  const backupDir = path.join(storeDir, 'rollback-' + Date.now() + '-' + process.pid);
+  const changed = [];
+  const created = [];
+  const bootstrapPath = path.join(rootDir, 'index.js');
+  const stagedBootstrap = path.join(stagingDir, 'index.js');
+  let bootstrapChanged = false;
+  fs.mkdirSync(backupDir, { recursive: true });
+
+  const copyOne = (relative, source, destination) => {
+    if (relative === '.env' || relative === '.zorvyn' || relative.startsWith('.zorvyn/') ||
+        relative === 'node_modules' || relative.startsWith('node_modules/')) return;
+    const stat = fs.existsSync(destination) ? fs.lstatSync(destination) : null;
+    if (stat && stat.isSymbolicLink()) throw new Error('Se rechazó un destino simbólico: ' + relative);
+    if (stat && !stat.isFile()) throw new Error('No se puede reemplazar un directorio por un archivo: ' + relative);
+    if (stat) {
+      const backup = path.join(backupDir, relative);
+      fs.mkdirSync(path.dirname(backup), { recursive: true });
+      fs.copyFileSync(destination, backup);
+      try { fs.chmodSync(backup, stat.mode & 0o777); } catch {}
+      changed.push(relative);
+    } else {
+      created.push(relative);
+    }
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(source, destination);
+    try { fs.chmodSync(destination, fs.statSync(source).mode & 0o777); } catch {}
+  };
+
+  try {
+    for (const relative of walkRegularFiles(stagingDir)) {
+      copyOne(relative, path.join(stagingDir, relative), path.join(targetDir, relative));
+    }
+    // index.js is also the panel's bootstrap at the server root. Keep it updated
+    // even when the application itself lives in .zorvyn/releases/<legacy-folder>.
+    if (path.resolve(targetDir) !== path.resolve(rootDir) && fs.existsSync(stagedBootstrap)) {
+      const backup = path.join(backupDir, '__root_bootstrap_index.js');
+      if (fs.existsSync(bootstrapPath)) {
+        fs.copyFileSync(bootstrapPath, backup);
+        bootstrapChanged = true;
+      }
+      fs.copyFileSync(stagedBootstrap, bootstrapPath);
+      try { fs.chmodSync(bootstrapPath, fs.statSync(stagedBootstrap).mode & 0o777); } catch {}
+    }
+    return { backupDir, changed, created, bootstrapChanged, bootstrapPath };
+  } catch (error) {
+    rollbackStagedRelease({ backupDir, changed, created, bootstrapChanged, bootstrapPath }, targetDir);
+    throw error;
+  }
+}
+
+function rollbackStagedRelease(transaction, targetDir) {
+  if (!transaction) return;
+  for (const relative of [...transaction.created].reverse()) {
+    fs.rmSync(path.join(targetDir, relative), { force: true });
+  }
+  for (const relative of [...transaction.changed].reverse()) {
+    const backup = path.join(transaction.backupDir, relative);
+    const destination = path.join(targetDir, relative);
+    if (fs.existsSync(backup)) {
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.copyFileSync(backup, destination);
+    }
+  }
+  if (transaction.bootstrapChanged) {
+    const backup = path.join(transaction.backupDir, '__root_bootstrap_index.js');
+    if (fs.existsSync(backup)) fs.copyFileSync(backup, transaction.bootstrapPath);
+  }
+  fs.rmSync(transaction.backupDir, { recursive: true, force: true });
+}
+
+function commitStagedRelease(transaction) {
+  if (transaction && transaction.backupDir) fs.rmSync(transaction.backupDir, { recursive: true, force: true });
 }
 
 function runProjectTests(dir) {
@@ -265,7 +381,7 @@ function runProjectTests(dir) {
   }
 }
 
-async function installRelease(manifest) {
+async function installRelease(manifest, updateTargetDir = null) {
   fs.mkdirSync(RELEASES, { recursive: true });
   const releaseDir = path.join(RELEASES, manifest.version);
   const stagingDir = path.join(STORE, `staging-${manifest.version}-${process.pid}`);
@@ -296,8 +412,14 @@ async function installRelease(manifest) {
     const pkg = JSON.parse(fs.readFileSync(path.join(stagingDir, 'package.json'), 'utf8'));
     if (pkg.version !== manifest.version) throw new Error('La versión de package.json no coincide con latest.json');
 
+    ensureRootEnv(updateTargetDir || activeDir);
     copyRootEnv(stagingDir);
     runProjectTests(stagingDir);
+
+    if (updateTargetDir) {
+      log(`Versión ${manifest.version} descargada, verificada y probada; lista para aplicar sobre la instalación existente`);
+      return stagingDir;
+    }
 
     fs.rmSync(releaseDir, { recursive: true, force: true });
     fs.renameSync(stagingDir, releaseDir);
@@ -404,39 +526,51 @@ function scheduleRestart() {
 async function checkForUpdates() {
   if (checkingUpdate || shuttingDown) return;
   checkingUpdate = true;
+  let stagingDir = null;
+  let transaction = null;
   try {
     const manifest = await fetchManifest();
     const currentVersion = readVersionFromDir(activeDir);
     if (!currentVersion) throw new Error('No se pudo identificar la versión instalada');
     if (compareVersions(manifest.version, currentVersion) <= 0) return;
 
-    log(`Nueva versión detectada: ${currentVersion} → ${manifest.version}`);
-    const newDir = await installRelease(manifest);
+    log('Nueva versión detectada: ' + currentVersion + ' → ' + manifest.version + '; se actualizará la misma carpeta');
+    stagingDir = await installRelease(manifest, activeDir);
     const oldDir = activeDir;
     const oldVersion = currentVersion;
 
     await stopServer();
     try {
-      const newChild = await startServer(newDir);
-      activeDir = newDir;
-      writeState(newDir, manifest.version);
-      log(`Actualización completada: ${oldVersion} → ${manifest.version}`);
+      transaction = applyStagedRelease(stagingDir, oldDir);
+      copyRootEnv(oldDir);
+      const newChild = await startServer(oldDir);
+      activeDir = oldDir;
+      writeState(oldDir, manifest.version);
+      commitStagedRelease(transaction);
+      transaction = null;
+      log('Actualización aplicada en la misma carpeta: ' + oldVersion + ' → ' + manifest.version + '; configuración preservada');
       return newChild;
     } catch (error) {
-      warn('La versión nueva no pasó el control de salud; se hará rollback');
+      warn('La versión nueva no pasó el control de salud; se restaurarán los archivos anteriores');
       await stopServer();
+      if (transaction) {
+        rollbackStagedRelease(transaction, oldDir);
+        transaction = null;
+      }
       activeDir = oldDir;
       try {
         await startServer(oldDir);
-        log(`Rollback completado; continúa ${oldVersion}`);
+        log('Rollback completado; continúa ' + oldVersion);
       } catch {
         warn('No se pudo recuperar automáticamente el servidor anterior');
       }
       throw error;
     }
   } catch (error) {
-    warn(`No se pudo actualizar: ${error.message}`);
+    warn('No se pudo actualizar: ' + error.message);
   } finally {
+    if (transaction) warn('La copia de rollback se conserva en ' + transaction.backupDir);
+    if (stagingDir) fs.rmSync(stagingDir, { recursive: true, force: true });
     checkingUpdate = false;
   }
 }
@@ -467,6 +601,10 @@ async function main() {
     activeDir = await installRelease(manifest);
     writeState(activeDir, manifest.version);
   } else {
+    // Recover .env from the active or previous release into the permanent root
+    // before starting the child, then mirror it into the active app directory.
+    ensureRootEnv(activeDir);
+    Object.assign(fileEnv, parseEnvFile(ENV_FILE));
     copyRootEnv(activeDir);
   }
 
@@ -499,5 +637,10 @@ module.exports = {
   validateManifest,
   validateManifestUrl,
   readVersionFromDir,
-  validateArchive
+  validateArchive,
+  findEnvSource,
+  ensureRootEnv,
+  applyStagedRelease,
+  rollbackStagedRelease,
+  commitStagedRelease
 };
