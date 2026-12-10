@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e17">
+  <meta name="description" content="{{BRAND_TAGLINE}}">
+  <title>{{BRAND_NAME}} — Plataforma para desarrolladores</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+  <header class="header">
+    <nav class="nav shell" aria-label="Principal">
+      <a class="brand" href="#inicio" aria-label="{{BRAND_NAME}} — Inicio">
+        <span class="brand-icon"><svg viewBox="0 0 36 36" width="27" height="27" aria-hidden="true"><path d="M18 3 32 18 18 33 4 18 18 3Z" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="m18 9 9 9-9 9-9-9 9-9Z" fill="currentColor" opacity=".78"/></svg></span>
+        <span>{{BRAND_NAME}}</span>
+      </a>
+      <div class="nav-links">
+        <a href="#endpoints">Endpoints</a>
+        <a href="#documentacion">Documentación</a>
+        <a href="#contacto">Contacto</a>
+      </div>
+      <a class="nav-cta" href="#buscador">⌕ Buscar endpoints <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero shell" id="inicio">
+      <div class="hero-content">
+        <span class="eyebrow"><span class="pulse"></span> Plataforma para desarrolladores</span>
+        <h1>Conectá tus ideas.<br><span class="gradient-text">Impulsá tus proyectos.</span></h1>
+        <p class="hero-lead">{{BRAND_TAGLINE}} Integración sencilla, endpoints accesibles y respuestas preparadas para tus aplicaciones.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#buscador">Explorar endpoints <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href="#documentacion">Ver documentación <span aria-hidden="true">→</span></a>
+        </div>
+        <form class="hero-search" id="hero-search-form" role="search" aria-label="Buscar endpoints de la API">
+          <label class="visually-hidden" for="hero-search">Buscar endpoints</label>
+          <span class="hero-search-icon" aria-hidden="true">⌕</span>
+          <input id="hero-search" name="q" type="search" autocomplete="off" placeholder="Buscar TikTok, YouTube, Gemini, OCR..." aria-label="Buscar endpoint por nombre, ruta o categoría">
+          <button type="submit">Buscar <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="hero-search-help">Encontrá métodos por nombre, ruta, parámetro o categoría.</p>
+        <div class="trust"><span><i class="trust-dot"></i> API activa</span><span>Sin registro para consultar</span><span>Compatible con JSON</span></div>
+      </div>
+      <div class="code-panel" aria-label="Ejemplo de integración">
+        <div class="panel-top"><div class="window-dots"><i></i><i></i><i></i></div><span>Ejemplo de solicitud</span><span class="pill">REST API</span></div>
+        <div class="terminal"><div class="code-comment">// Una integración simple</div><div><span class="code-purple">const</span> <span class="code-blue">response</span> = <span class="code-purple">await</span> <span class="code-blue">fetch</span>(</div><div class="indent"><span class="code-green" id="hero-api-url">'/api/tiktok?url=...'</span></div><div>);</div><br><div><span class="code-purple">const</span> <span class="code-blue">data</span> = <span class="code-purple">await</span> response.<span class="code-blue">json</span>();</div><div class="code-comment">// Ya podés usar la respuesta</div></div>
+        <div class="panel-bottom"><span><i class="connected-dot"></i> Conexión disponible</span><span>HTTPS recomendado</span></div>
+      </div>
+    </section>
+    <section class="features shell" aria-label="Ventajas">
+      <article class="feature"><span class="feature-icon">⌁</span><div><h3>Integración directa</h3><p>Consultas REST que funcionan con tus proyectos favoritos.</p></div></article>
+      <article class="feature"><span class="feature-icon">⚡</span><div><h3>Liviana y eficiente</h3><p>Una infraestructura enfocada en consumir pocos recursos.</p></div></article>
+      <article class="feature"><span class="feature-icon">⌘</span><div><h3>Fácil de implementar</h3><p>Endpoints organizados y ejemplos listos para copiar.</p></div></article>
+    </section>
+    <section class="section shell" id="endpoints">
+      <div class="section-head"><div><div class="small-label">EXPLORÁ LA API</div><h2>Explorá los endpoints</h2><p>Explorá rutas encontradas en integraciones públicas, organizadas por categoría y parámetros.</p></div><span class="count" id="endpoint-count">Cargando...</span></div>
+      <div class="catalog-tools" id="buscador" role="search" aria-label="Filtrar catálogo de endpoints">
+        <div class="catalog-search-field">
+          <label class="catalog-search-label" for="filter-search">Buscar endpoints</label>
+          <div class="catalog-search-input-wrap">
+            <span class="catalog-search-icon" aria-hidden="true">⌕</span>
+            <input type="search" id="filter-search" autocomplete="off" spellcheck="false" placeholder="Ej.: youtube, mp3, tiktok, imagen, Gemini, OCR" aria-label="Buscar por nombre, ruta, descripción, parámetro o categoría">
+            <button type="button" id="clear-search" class="clear-search" hidden aria-label="Borrar búsqueda">✕</button>
+            <kbd class="shortcut-hint" aria-hidden="true">/</kbd>
+          </div>
+        </div>
+        <div class="catalog-category-field">
+          <label class="catalog-category-label" for="filter-category">Categoría</label>
+          <select id="filter-category"><option value="">Todas las categorías</option></select>
+        </div>
+      </div>
+      <div class="search-suggestions" aria-label="Búsquedas frecuentes"><span>Populares:</span>
+        <button type="button" data-suggest="youtube">YouTube</button>
+        <button type="button" data-suggest="tiktok">TikTok</button>
+        <button type="button" data-suggest="instagram">Instagram</button>
+        <button type="button" data-suggest="gemini">Gemini</button>
+        <button type="button" data-suggest="remini">Remini</button>
+        <button type="button" data-suggest="ocr">OCR</button>
+      </div>
+      <p class="search-feedback" id="search-feedback" role="status" aria-live="polite">Escribí para filtrar el catálogo en tiempo real.</p>
+      <div class="section-pills" id="section-pills" aria-label="Secciones de la API"></div>
+      <p class="catalog-note">Los métodos listados tienen referencias de integración. Solo los marcados como probados fueron verificados en esta instalación; la disponibilidad del resto depende de la API conectada.</p>
+      <div class="endpoint-grid" id="endpoint-grid" aria-live="polite"><p class="subtle">Cargando catálogo de métodos...</p></div>
+      <div class="dynamic-card" id="dynamic-card">
+        <div class="dynamic-heading"><span class="small-label">ACCESO UNIVERSAL</span><h3>¿No encontrás una ruta?</h3><p>Ingresá el endpoint y sus parámetros. Zorvyn puede reenviar rutas compatibles que no aparecen en estos ejemplos; la disponibilidad final depende del servicio conectado.</p></div>
+        <div class="dynamic-controls">
+          <label for="custom-path">Ruta del endpoint</label>
+          <div class="input-prefix"><span>/api/</span><input id="custom-path" type="text" autocomplete="off" spellcheck="false" maxlength="160" placeholder="categoria/metodo" aria-describedby="custom-result"></div>
+          <label for="custom-query">Parámetros opcionales</label>
+          <input id="custom-query" type="text" autocomplete="off" spellcheck="false" maxlength="1800" placeholder="url=https%3A%2F%2Fejemplo.com">
+          <div class="dynamic-action"><button type="button" class="btn btn-primary" id="custom-copy">Copiar consulta</button><span id="custom-result" role="status">GET público · POST limitado por seguridad</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="section shell" id="documentacion">
+      <div class="small-label">GUÍA RÁPIDA</div><h2>Empezá en segundos</h2><p class="section-description">No necesitás una clave personal para consultar las rutas públicas. Las rutas no incluidas en el catálogo pueden funcionar si el servicio conectado las admite.</p>
+      <p class="catalog-note">¿Usás Postman o Swagger? <a href="/openapi.json" target="_blank" rel="noopener noreferrer">Consultar especificación OpenAPI (JSON)</a> con rutas y parámetros.</p>
+      <div class="docs-layout">
+        <div class="steps"><div class="step"><div class="step-number">01</div><div><h3>Elegí un endpoint</h3><p>Seleccioná la funcionalidad que querés usar en tu aplicación.</p></div></div><div class="step"><div class="step-number">02</div><div><h3>Enviá tu solicitud</h3><p>Hacé una petición GET con los parámetros correspondientes.</p></div></div><div class="step"><div class="step-number">03</div><div><h3>Recibí la respuesta</h3><p>Procesá el JSON o el contenido devuelto por la API.</p></div></div></div>
+        <div class="sample-box"><div class="sample-heading"><span>Ejemplo con cURL</span><button type="button" class="copy-btn" id="copy-curl">Copiar</button></div><pre><code id="curl-example">curl "https://tu-dominio.com/api/tiktok?url=..."</code></pre><div class="sample-foot">Reemplazá los parámetros según la documentación de cada método.</div></div>
+      </div>
+    </section>
+    <section class="section shell" id="contacto">
+      <div class="contact-box"><div class="contact-glow" aria-hidden="true"></div><div class="contact-content"><div class="small-label">CONTACTO Y SOPORTE</div><h2>¿Tenés alguna consulta?</h2><p>Escribinos para hablar sobre integraciones, sugerencias o soporte.</p><a class="btn btn-whatsapp {{CONTACT_VISIBILITY}}" href="{{WHATSAPP_LINK}}" target="_blank" rel="noopener noreferrer" aria-label="Abrir chat de WhatsApp"> <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.56 15.17L2 22l4.97-1.3A10 10 0 1 0 12 2Zm0 18.17a8.15 8.15 0 0 1-4.16-1.13l-.3-.18-2.92.76.78-2.85-.2-.31A8.17 8.17 0 1 1 12 20.17Zm4.5-6.1c-.25-.13-1.47-.73-1.7-.81-.22-.08-.39-.13-.55.12-.16.25-.63.81-.77.97-.14.16-.28.19-.53.06-.25-.12-1.04-.39-1.98-1.24-.73-.65-1.22-1.45-1.36-1.7-.14-.25-.01-.39.1-.51.11-.1.25-.28.37-.42.13-.15.17-.25.25-.42.09-.17.04-.31-.02-.44-.06-.12-.55-1.32-.75-1.8-.2-.48-.4-.42-.55-.43h-.47c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.43 1.03 2.6.12.16 1.77 2.69 4.29 3.77.6.26 1.07.42 1.43.54.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.17-.06-.1-.22-.16-.47-.29Z"/></svg> Abrir chat de WhatsApp <span aria-hidden="true">↗</span></a><p class="pending {{CONTACT_PENDING_VISIBILITY}}">El canal de contacto estará disponible próximamente.</p></div></div>
+    </section>
+  </main>
+  <footer class="footer shell"><div class="footer-brand"><span class="brand-icon mini">◇</span><strong>{{BRAND_NAME}}</strong><span>· Hecha para crear</span></div><div>© 2026 · Todos los derechos reservados.</div></footer>
+</body>
+</html>

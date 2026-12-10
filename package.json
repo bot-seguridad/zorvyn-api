@@ -1,8 +1,8 @@
 {
   "name": "zorvyn-api",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "private": true,
-  "description": "API pública liviana con catálogo y buscador de endpoints en web, integración con conversor YouTube y streaming temporal",
+  "description": "API pública liviana con catálogo, interfaz web, gateway NeoXR y actualizaciones automáticas",
   "main": "index.js",
   "engines": {
     "node": ">=22"

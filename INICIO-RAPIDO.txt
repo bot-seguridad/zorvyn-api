@@ -1,0 +1,15 @@
+ZORVYN API v1.8.2 - INSTALACIÓN RÁPIDA
+
+1. Requisitos: Linux, Node.js 22+ y tar.
+2. En instalación nueva, copiar .env.example a .env.
+3. Configurar API_KEY con la clave NeoXR vigente y PORT según el panel.
+4. Conservar .env privado; nunca subirlo a GitHub.
+5. Configurar el panel para iniciar node index.js.
+6. El supervisor consulta latest.json cada cinco minutos y conserva .env al actualizar.
+
+YOUTUBE MEDIANTE NEOXR:
+- /api/youtube-audio?url=YOUTUBE_URL&quality=128kbps
+- /api/youtube-video?url=YOUTUBE_URL&quality=720p
+- /api/youtube?url=YOUTUBE_URL&type=video&quality=720p
+
+Zorvyn consulta https://api.neoxr.eu/api/youtube con url, type, quality y apikey. La clave sale de API_KEY en .env. NeoXR devuelve el enlace; la VPS no descarga el archivo.

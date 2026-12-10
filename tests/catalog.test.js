@@ -1,0 +1,108 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const net = require('node:net');
+const http = require('node:http');
+const { spawn } = require('node:child_process');
+
+const root = path.join(__dirname, '..');
+const routes = JSON.parse(fs.readFileSync(path.join(root, 'routes.json'), 'utf8'));
+test('61 endpoints declarados con categorías, parámetros y un solo probado en la cuenta', () => {
+  assert.equal(Object.keys(routes).length, 61);
+  assert.ok(Object.keys(routes).length > 50);
+  const names = ['tiktok','tiktokfull','ig','igstory','youtube','yt-playlist','pinterest','gemini-chat','gpt-pro','remini','ocr','mediafire','gempa'];
+  names.forEach(name => assert.ok(routes[name], `Falta ${name}`));
+  assert.ok(routes.youtube.params.some(p => p.name === 'quality'));
+  assert.ok(routes.igstory.params.some(p => p.name === 'username'));
+  assert.ok(Object.values(routes).filter(v => v.verified).length === 1);
+  assert.equal(routes.tiktok.verified, true);
+  for (const route of Object.values(routes)) {
+    assert.ok(route.path.startsWith('/'));
+    assert.deepEqual(route.methods, ['GET']);
+    assert.ok(route.params.every(p => p.name && typeof p.required === 'boolean'));
+    assert.ok(!JSON.stringify(route).includes('PON_AQUI_TU_CLAVE_PRIVADA'));
+  }
+});
+
+async function freePort() {
+  const server = net.createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+
+test('Catálogo público completo y reenvío de nuevos métodos (simulado)', async () => {
+  const mock = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ status:true, data:{ path: url.pathname, q: url.searchParams.get('q'), url: url.searchParams.get('url'), type: url.searchParams.get('type'), key:url.searchParams.get('apikey') } }));
+  });
+  await new Promise(resolve => mock.listen(0, '127.0.0.1', resolve));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'zorvyn-catalog-'));
+  fs.mkdirSync(path.join(temp, 'public'));
+  fs.mkdirSync(path.join(temp, 'lib'));
+  fs.mkdirSync(path.join(temp, 'providers'));
+  fs.copyFileSync(path.join(root,'lib','temporary-streams.js'),path.join(temp,'lib','temporary-streams.js'));
+  fs.copyFileSync(path.join(root,'providers','neoxr-youtube.mjs'),path.join(temp,'providers','neoxr-youtube.mjs'));
+  for (const filename of ['server.js','routes.json']) fs.copyFileSync(path.join(root,filename), path.join(temp,filename));
+  for (const filename of ['index.html','style.css','app.js']) fs.copyFileSync(path.join(root,'public',filename), path.join(temp,'public',filename));
+  const port = await freePort();
+  const child = spawn(process.execPath,['server.js'], {cwd:temp,env:{...process.env,PORT:String(port), API_KEY:'CONTRASENA_DE_PRUEBA', UPSTREAM_URL:'http://127.0.0.1:' + mock.address().port + '/api', NEOXR_YOUTUBE_ENDPOINT:'http://127.0.0.1:' + mock.address().port + '/api/youtube', NODE_ENV:'test', BRAND_NAME:'Zorvyn API'},stdio:'ignore'});
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    let ready=false;
+    for(let i=0;i<60;i++){
+      if(child.exitCode!==null) throw Error('El proceso se cerró antes de tiempo');
+      try {const r=await fetch(base+'/health');if(r.ok){ready=true;break;}} catch{}
+      await new Promise(resolve=>setTimeout(resolve,40));
+    }
+    assert.equal(ready,true);
+    const sectionsResponse = await fetch(base+'/sections');
+    assert.equal(sectionsResponse.status,200);
+    const sectionsJson = await sectionsResponse.json();
+    assert.equal(sectionsJson.total_endpoints,61);
+    assert.equal(sectionsJson.sections.reduce((n,s) => n+s.total,0),61);
+    assert.ok(sectionsJson.sections.some(s=>s.name==='Descargas'));
+    assert.ok(!JSON.stringify(sectionsJson).includes('CONTRASENA_DE_PRUEBA'));
+    const response = await fetch(base+'/catalog');
+    assert.equal(response.status,200);
+    const json=await response.json();
+    assert.equal(json.total,61);
+    assert.equal(json.routes.length,61);
+    assert.equal(json.tested,1);
+    assert.ok(json.routes.some(r=>r.endpoint==='/api/youtube' && r.params.some(p=>p.name==='quality')));
+    assert.ok(json.routes.some(r=>r.endpoint==='/api/igstory' && r.params.some(p=>p.name==='username')));
+    assert.ok(!JSON.stringify(json).includes('CONTRASENA_DE_PRUEBA'));
+    assert.ok(!JSON.stringify(json).includes('neoxr'));
+    const spec=await (await fetch(base+'/openapi.json')).json();
+    assert.equal(spec.openapi, '3.0.3');
+    assert.equal(Object.keys(spec.paths).length,61);
+    assert.ok(spec.paths['/api/youtube'].get.parameters.some(p=>p.name==='quality'));
+    assert.ok(!JSON.stringify(spec).includes('neoxr'));
+    assert.ok(!JSON.stringify(spec).includes('CONTRASENA_DE_PRUEBA'));
+    const html=await (await fetch(base+'/')).text();
+    assert.ok(html.includes('filter-search'));
+    assert.ok(html.includes('hero-search-form'));
+    assert.ok(html.includes('clear-search'));
+    assert.ok(html.includes('data-suggest="youtube"')); 
+    assert.ok(html.includes('filter-category'));
+    assert.ok(!html.includes('NeoXR'));
+    const yt=await (await fetch(base+'/api/youtube?url='+encodeURIComponent('https://youtu.be/RuqxB8K1sSE')+'&type=video&quality=720p')).json();
+    assert.equal(yt.status,true);
+    assert.equal(yt.service,'Zorvyn API');
+    assert.equal(yt.data.path,'/api/youtube');
+    assert.equal(yt.data.type,'video');
+    assert.equal(yt.data.key,'[CLAVE_OCULTA]');
+    const igstory=await (await fetch(base+'/api/igstory?username=example')).json();
+    assert.equal(igstory.data.path,'/api/igstory');
+    assert.equal((await fetch(base+'/api/admin/delete')).status,403);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise(resolve=>mock.close(resolve));
+    fs.rmSync(temp,{recursive:true,force:true});
+  }
+});

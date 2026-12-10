@@ -1,28 +1,24 @@
 # Zorvyn API
 
-**Versión estable:** v1.8.1
+Versión estable: 1.8.2
 
-API con catálogo de rutas, interfaz web, conversor de YouTube y enlaces temporales. Incluye un supervisor que consulta este repositorio y aplica actualizaciones verificadas.
+## YouTube mediante NeoXR
 
-## Instalación
+Zorvyn consulta GET https://api.neoxr.eu/api/youtube con url, type, quality y apikey. La clave se toma exclusivamente de API_KEY en el .env del servidor; nunca se guarda en GitHub ni se acepta una clave enviada por el consumidor.
 
-Requisitos: Linux, Node.js 22 o superior y el comando tar.
+- GET /api/youtube-video?url=YOUTUBE_URL&quality=720p envía type=video y quality=720p.
+- GET /api/youtube-audio?url=YOUTUBE_URL&quality=128kbps envía type=audio y quality=128kbps.
+- GET /api/youtube?url=YOUTUBE_URL&type=video&quality=720p permite elegir el tipo.
+- GET /api/youtube-cnv?url=YOUTUBE_URL&format=mp3|mp4 mantiene el alias anterior.
 
-1. Copiá el archivo index.js a la carpeta de tu aplicación. En una instalación existente, dejalo junto al server.js y al .env actual.
-2. En el panel del servidor, configurá el inicio como node index.js.
-3. No reemplaces ni subas tu .env. El actualizador lo conserva y lo copia a cada versión instalada.
+NeoXR devuelve el JSON y el enlace final. Zorvyn entrega esa respuesta directamente y no vuelve a descargar el archivo desde la VPS; así se elimina la descarga intermedia que recibía HTTP 403.
 
-En una instalación nueva, index.js descarga la versión estable desde latest.json. En una instalación existente, inicia la versión actual y consulta GitHub cada cinco minutos.
+## Instalación y actualizaciones
 
-## Actualizaciones
+Requisitos: Linux, Node.js 22 o superior y tar. Copiá index.js a la raíz donde está .env y configurá el panel para iniciar node index.js. El supervisor consulta latest.json cada cinco minutos, valida SHA-256, ejecuta las pruebas y comprueba /health. Conserva el .env original y hace rollback si la versión nueva no arranca.
 
-El supervisor compara versiones, descarga el paquete desde releases/, comprueba SHA-256, ejecuta las pruebas y valida /health. Si la nueva versión no arranca correctamente, intenta volver a la anterior.
+No subas .env, API_KEY ni credenciales al repositorio. Para una instalación nueva, copiá .env.example a .env y configurá API_KEY con tu clave vigente de NeoXR.
 
-## Archivos
+## Pruebas
 
-- index.js: instalador y supervisor que se copia al servidor.
-- latest.json: manifiesto público consultado por el servidor.
-- releases/: paquetes versionados de la API.
-- Zorvyn-API-GitHub-v1.8.1.zip: proyecto completo para descargar.
-
-**Seguridad:** nunca publiques .env, API keys, tokens ni contraseñas. El repositorio contiene únicamente .env.example.
+Ejecutar npm test. Las pruebas simulan NeoXR localmente; no validan la vigencia de tu clave ni el saldo de tu cuenta.

@@ -1,0 +1,1137 @@
+{
+  "tiktok": {
+    "path": "/tiktok",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Extraer información y enlaces de TikTok",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": true,
+    "evidence": "bot"
+  },
+  "tiktokfull": {
+    "path": "/tiktokfull",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar información extendida de TikTok",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "ig": {
+    "path": "/ig",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Descargar imágenes o videos de Instagram",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "ig-fetch": {
+    "path": "/ig-fetch",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar contenido de Instagram mediante una URL",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "igstory": {
+    "path": "/igstory",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar historias de Instagram por usuario",
+    "params": [
+      {
+        "name": "username",
+        "required": true,
+        "example": "usuario"
+      }
+    ],
+    "example": "?username=usuario",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "fb": {
+    "path": "/fb",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Obtener enlaces de video de Facebook",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "twitter": {
+    "path": "/twitter",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar videos de X / Twitter",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "threads": {
+    "path": "/threads",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Extraer contenido de Threads",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "pin": {
+    "path": "/pin",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Obtener archivos de un enlace Pinterest",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "youtube": {
+    "path": "/youtube",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "YouTube MP3/MP4 mediante NeoXR; elegir type=audio|video y quality",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.youtube.com/watch?v=fKRtnMYMW08"
+      },
+      {
+        "name": "type",
+        "required": true,
+        "example": "video"
+      },
+      {
+        "name": "quality",
+        "required": true,
+        "example": "720p"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&type=video&quality=720p",
+    "verified": false,
+    "evidence": "bot",
+    "handler": "neoxr-youtube"
+  },
+  "yt-playlist": {
+    "path": "/yt-playlist",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Obtener datos de listas de reproducción de YouTube",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "play": {
+    "path": "/play",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Buscar música de YouTube por texto",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "video": {
+    "path": "/video",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Buscar videos de YouTube por texto",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "mediafire": {
+    "path": "/mediafire",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Obtener información y enlace de MediaFire",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "gdrive": {
+    "path": "/gdrive",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Extraer datos de un enlace de Google Drive",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "capcut": {
+    "path": "/capcut",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Obtener información de una plantilla de CapCut",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "line": {
+    "path": "/line",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar un enlace de LINE",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "podcast": {
+    "path": "/podcast",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar contenido desde una URL de podcast",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "soundcloud": {
+    "path": "/soundcloud",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Obtener contenido de SoundCloud por enlace",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "soundcloud-search": {
+    "path": "/soundcloud-search",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar música en SoundCloud",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "rexdl": {
+    "path": "/rexdl",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar contenido en RexDL",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "rexdl-get": {
+    "path": "/rexdl-get",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Obtener información de RexDL por enlace",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "sticker-get": {
+    "path": "/sticker-get",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar stickers mediante un enlace",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "telesticker": {
+    "path": "/telesticker",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar stickers públicos de Telegram",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "asupan": {
+    "path": "/asupan",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "Consultar videos por usuario",
+    "params": [
+      {
+        "name": "username",
+        "required": true,
+        "example": "usuario"
+      }
+    ],
+    "example": "?username=usuario",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "pinterest": {
+    "path": "/pinterest",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar imágenes en Pinterest",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "sticker": {
+    "path": "/sticker",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar stickers por texto",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "wallpaper": {
+    "path": "/wallpaper",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar fondos de pantalla",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "wallpaper2": {
+    "path": "/wallpaper2",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar fondos de pantalla (variante)",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "anime": {
+    "path": "/anime",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar información de anime",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "anime-get": {
+    "path": "/anime-get",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Consultar detalles de anime por URL",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "swiki": {
+    "path": "/swiki",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar información en Wiki",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "swiki-get": {
+    "path": "/swiki-get",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Consultar un resultado de Wiki por URL",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "urban": {
+    "path": "/urban",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Consultar términos y definiciones",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "artinama": {
+    "path": "/artinama",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Consultar significado de un nombre",
+    "params": [
+      {
+        "name": "nama",
+        "required": true,
+        "example": "Alex"
+      }
+    ],
+    "example": "?nama=Alex",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "whatanime": {
+    "path": "/whatanime",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Identificar anime desde una imagen",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "igstalk": {
+    "path": "/igstalk",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Consultar información pública de un perfil Instagram",
+    "params": [
+      {
+        "name": "username",
+        "required": true,
+        "example": "usuario"
+      }
+    ],
+    "example": "?username=usuario",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "gemini-chat": {
+    "path": "/gemini-chat",
+    "methods": [
+      "GET"
+    ],
+    "category": "Inteligencia artificial",
+    "description": "Chat de texto con Gemini",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "bard": {
+    "path": "/bard",
+    "methods": [
+      "GET"
+    ],
+    "category": "Inteligencia artificial",
+    "description": "Consulta de texto al servicio Bard",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "gpt-pro": {
+    "path": "/gpt-pro",
+    "methods": [
+      "GET"
+    ],
+    "category": "Inteligencia artificial",
+    "description": "Consulta de texto al servicio GPT Pro",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "waifudiff": {
+    "path": "/waifudiff",
+    "methods": [
+      "GET"
+    ],
+    "category": "Inteligencia artificial",
+    "description": "Generar imagen basada en una descripción",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "thirdparty"
+  },
+  "remini": {
+    "path": "/remini",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Mejorar una imagen mediante una URL",
+    "params": [
+      {
+        "name": "image",
+        "required": true,
+        "example": "https://ejemplo.com/imagen.jpg"
+      }
+    ],
+    "example": "?image=https%3A%2F%2Fejemplo.com%2Fimagen.jpg",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "nobg": {
+    "path": "/nobg",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Eliminar el fondo de una imagen",
+    "params": [
+      {
+        "name": "image",
+        "required": true,
+        "example": "https://ejemplo.com/imagen.jpg"
+      }
+    ],
+    "example": "?image=https%3A%2F%2Fejemplo.com%2Fimagen.jpg",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "ocr": {
+    "path": "/ocr",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Extraer texto de una imagen",
+    "params": [
+      {
+        "name": "image",
+        "required": true,
+        "example": "https://ejemplo.com/imagen.jpg"
+      }
+    ],
+    "example": "?image=https%3A%2F%2Fejemplo.com%2Fimagen.jpg",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "emoimg": {
+    "path": "/emoimg",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Obtener representación visual de un emoji",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      },
+      {
+        "name": "style",
+        "required": true,
+        "example": "apple"
+      }
+    ],
+    "example": "?q=hola+mundo&style=apple",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "emojito": {
+    "path": "/emojito",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Convertir emoji en imagen",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "emoji": {
+    "path": "/emoji",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Mezclar dos emoji (separados por guion bajo)",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "brat": {
+    "path": "/brat",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Crear imagen o sticker estilo Brat",
+    "params": [
+      {
+        "name": "text",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?text=hola+mundo",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "cropshape": {
+    "path": "/cropshape",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Recortar imagen con un estilo",
+    "params": [
+      {
+        "name": "image",
+        "required": true,
+        "example": "https://ejemplo.com/imagen.jpg"
+      },
+      {
+        "name": "style",
+        "required": true,
+        "example": "apple"
+      }
+    ],
+    "example": "?image=https%3A%2F%2Fejemplo.com%2Fimagen.jpg&style=apple",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "slice": {
+    "path": "/slice",
+    "methods": [
+      "GET"
+    ],
+    "category": "Imágenes y edición",
+    "description": "Generar imagen estilo slice",
+    "params": [
+      {
+        "name": "text",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?text=hola+mundo",
+    "verified": false,
+    "evidence": "thirdparty"
+  },
+  "webp2mp4": {
+    "path": "/webp2mp4",
+    "methods": [
+      "GET"
+    ],
+    "category": "Conversión",
+    "description": "Convertir imagen animada WEBP a MP4",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "shorten": {
+    "path": "/shorten",
+    "methods": [
+      "GET"
+    ],
+    "category": "Herramientas",
+    "description": "Acortar una URL",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "ss": {
+    "path": "/ss",
+    "methods": [
+      "GET"
+    ],
+    "category": "Herramientas",
+    "description": "Tomar captura de pantalla de una URL",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "sshp": {
+    "path": "/sshp",
+    "methods": [
+      "GET"
+    ],
+    "category": "Herramientas",
+    "description": "Tomar captura en vista móvil",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "gempa": {
+    "path": "/gempa",
+    "methods": [
+      "GET"
+    ],
+    "category": "Herramientas",
+    "description": "Consultar información de sismos",
+    "params": [],
+    "example": "",
+    "verified": false,
+    "evidence": "bot"
+  },
+  "gore": {
+    "path": "/gore",
+    "methods": [
+      "GET"
+    ],
+    "category": "Contenido sensible",
+    "description": "Consulta de contenido potencialmente gráfico",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "gore-search": {
+    "path": "/gore-search",
+    "methods": [
+      "GET"
+    ],
+    "category": "Contenido sensible",
+    "description": "Búsqueda de contenido potencialmente gráfico",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "gore-get": {
+    "path": "/gore-get",
+    "methods": [
+      "GET"
+    ],
+    "category": "Contenido sensible",
+    "description": "Obtener elemento potencialmente gráfico por URL",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://www.ejemplo.com/contenido"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fwww.ejemplo.com%2Fcontenido",
+    "verified": false,
+    "evidence": "menu"
+  },
+  "youtube-audio": {
+    "path": "/youtube-audio",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "YouTube MP3 mediante NeoXR API",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://youtu.be/RuqxB8K1sSE"
+      },
+      {
+        "name": "quality",
+        "required": false,
+        "example": "128kbps"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&quality=128kbps",
+    "verified": false,
+    "handler": "neoxr-youtube",
+    "youtubeType": "audio"
+  },
+  "youtube-video": {
+    "path": "/youtube-video",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "YouTube MP4 mediante NeoXR API",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://youtu.be/RuqxB8K1sSE"
+      },
+      {
+        "name": "quality",
+        "required": false,
+        "example": "720p"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&quality=720p",
+    "verified": false,
+    "handler": "neoxr-youtube",
+    "youtubeType": "video"
+  },
+  "youtube-cnv": {
+    "path": "/youtube-cnv",
+    "methods": [
+      "GET"
+    ],
+    "category": "Descargas",
+    "description": "YouTube audio o video mediante NeoXR; format=mp3|mp4",
+    "params": [
+      {
+        "name": "url",
+        "required": true,
+        "example": "https://youtu.be/RuqxB8K1sSE"
+      },
+      {
+        "name": "format",
+        "required": false,
+        "example": "mp3"
+      },
+      {
+        "name": "quality",
+        "required": false,
+        "example": "128kbps"
+      }
+    ],
+    "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&format=mp4&quality=720p",
+    "verified": false,
+    "handler": "neoxr-youtube"
+  }
+}

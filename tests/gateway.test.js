@@ -1,0 +1,169 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const net = require('node:net');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+async function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+    s.on('error', reject);
+  });
+}
+function listen(server) { return new Promise(r => server.listen(0, '127.0.0.1', () => r(server.address().port))); }
+function close(server) { return new Promise(r => server.close(r)); }
+async function untilReady(url, child) {
+  for (let i = 0; i < 80; i++) {
+    if (child.exitCode !== null) throw new Error('Gateway terminó antes de tiempo');
+    try { const r = await fetch(url + '/health'); if (r.ok) return; } catch {}
+    await new Promise(r => setTimeout(r, 50));
+  }
+  throw new Error('Gateway no arrancó');
+}
+
+test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async () => {
+  let seen = null;
+  const mock = http.createServer(async (req, res) => {
+    const u = new URL(req.url, 'http://localhost');
+    seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), method: req.method };
+    if (u.pathname.endsWith('/ig') && u.searchParams.has('error')) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: false, creator: '@neoxr.js', message: 'NeoXR upstream error', data: { key: u.searchParams.get('apikey') } }));
+      return;
+    }
+    if (u.pathname.endsWith('/tiktok') && u.searchParams.has('binary')) {
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.end(Buffer.from([0, 1, 2, 3]));
+      return;
+    }
+    if (u.pathname.endsWith('/tiktok')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ creator: '@neoxr.js – Wildan Izzudin', status: true, data: { id: '7697641092723854644', author: { uniqueId: 'anacoria19' }, video: 'https://media.example/video.mp4', audio: 'https://media.example/audio.mp3' } }));
+      return;
+    }
+    if (u.pathname.endsWith('/post')) {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ payload: Buffer.concat(chunks).toString(), key: u.searchParams.get('apikey') }));
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ ok: true, echo: u.toString(), key: u.searchParams.get('apikey') }));
+  });
+  const upstreamPort = await listen(mock);
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'zorvyn-api-test-'));
+  fs.copyFileSync(path.join(__dirname, '..', 'server.js'), path.join(scratch, 'server.js'));
+  fs.mkdirSync(path.join(scratch, 'public'));
+  fs.mkdirSync(path.join(scratch, 'lib'));
+  fs.copyFileSync(path.join(__dirname,'..','lib','temporary-streams.js'),path.join(scratch,'lib','temporary-streams.js'));
+  for (const file of ['index.html', 'style.css', 'app.js']) {
+    fs.copyFileSync(path.join(__dirname, '..', 'public', file), path.join(scratch, 'public', file));
+  }
+  fs.writeFileSync(path.join(scratch, 'routes.json'), JSON.stringify({
+    ig: { path: '/ig', methods: ['GET'], description: 'Test IG' },
+    tiktok: { path: '/tiktok', methods: ['GET'], description: 'Test binary' },
+    post: { path: '/post', methods: ['POST'], description: 'Test POST' },
+  }));
+  const port = await freePort();
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: scratch,
+    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '9', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', TRUST_PROXY: 'none' },
+    stdio: 'ignore',
+  });
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    await untilReady(base, child);
+    const health = await (await fetch(base + '/health')).json();
+    assert.equal(health.status, true);
+    assert.equal(health.service, 'Zorvyn API');
+    const htmlResponse = await fetch(base + '/');
+    assert.equal(htmlResponse.status, 200);
+    assert.match(htmlResponse.headers.get('content-type'), /text\/html/);
+    const homepage = await htmlResponse.text();
+    assert.match(homepage, /Zorvyn API/);
+    assert.match(homepage, /wa\.me\/5491123456789/);
+    assert.doesNotMatch(homepage, /NeoXR|Hikari|SECRETO_UNICO/i);
+    assert.equal((await fetch(base + '/style.css')).status, 200);
+    assert.equal((await fetch(base + '/app.js')).status, 200);
+    assert.equal((await fetch(base + '/docs')).status, 200);
+    const docs = await (await fetch(base + '/catalog')).json();
+    assert.equal(docs.routes.length, 3);
+    assert.equal(docs.dynamic.enabled, true);
+    assert.deepEqual(docs.dynamic.methods, ['GET']);
+    assert.equal(JSON.stringify(docs).includes('SECRETO_UNICO'), false);
+    const newlySupported = await fetch(base + '/api/new-feature?url=https%3A%2F%2Fexample.com%2Ftest');
+    assert.equal(newlySupported.status, 200);
+    assert.equal((await newlySupported.json()).service, 'Zorvyn API');
+    assert.equal(seen.pathname, '/api/new-feature');
+    const nestedRoute = await fetch(base + '/api/downloader/new-service?q=hola');
+    assert.equal(nestedRoute.status, 200);
+    assert.equal(seen.pathname, '/api/downloader/new-service');
+    assert.equal((await fetch(base + '/api/admin/delete')).status, 403);
+    assert.equal((await fetch(base + '/api/keys')).status, 403);
+    assert.equal((await fetch(base + '/api/mal%2Fformed')).status, 400);
+    assert.equal((await fetch(base + '/api/foo//bar')).status, 400);
+    assert.equal((await fetch(base + '/api/unknown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 405);
+    assert.equal((await fetch(base + '/api/post')).status, 405);
+
+    const got = await fetch(base + '/api/ig?url=https%3A%2F%2Fexample.com%2Fvideo&apikey=INJECTADA');
+    assert.equal(got.status, 200);
+    const text = await got.text();
+    assert.equal(text.includes('SECRETO_UNICO'), false);
+    assert.equal(text.includes('[CLAVE_OCULTA]'), true);
+    const ig = JSON.parse(text);
+    assert.equal(ig.status, true);
+    assert.equal(ig.service, 'Zorvyn API');
+    assert.equal(ig.data.key, '[CLAVE_OCULTA]');
+    assert.equal(ig.data.ok, true);
+    assert.equal(seen.key, 'SECRETO_UNICO');
+    assert.equal(seen.url, 'https://example.com/video');
+
+    const tikResp = await fetch(base + '/api/tiktok?url=https%3A%2F%2Fvt.tiktok.com%2Ftest%2F');
+    assert.equal(tikResp.status, 200);
+    const tik = await tikResp.json();
+    assert.equal(tik.status, true);
+    assert.equal(tik.service, 'Zorvyn API');
+    assert.equal(Object.hasOwn(tik, 'creator'), false);
+    assert.equal(JSON.stringify(tik).includes('neoxr'), false);
+    assert.equal(tik.data.author.uniqueId, 'anacoria19');
+    assert.equal(tik.data.video, 'https://media.example/video.mp4');
+
+    const binary = await fetch(base + '/api/tiktok?binary=1');
+    assert.equal(binary.status, 200);
+    assert.deepEqual(Buffer.from(await binary.arrayBuffer()), Buffer.from([0, 1, 2, 3]));
+
+    const post = await fetch(base + '/api/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'hello' }) });
+    assert.equal(post.status, 200);
+    const jsonPost = await post.json();
+    assert.equal(jsonPost.service, 'Zorvyn API');
+    assert.equal(jsonPost.data.payload, '{"name":"hello"}');
+    assert.equal(jsonPost.data.key, '[CLAVE_OCULTA]');
+    assert.equal(seen.method, 'POST');
+
+    const forbidden = await fetch(base + '/api/ig?error=1');
+    assert.equal(forbidden.status, 403);
+    const forbiddenBody = await forbidden.json();
+    assert.equal(forbiddenBody.status, false);
+    assert.equal(forbiddenBody.service, 'Zorvyn API');
+    assert.equal(forbiddenBody.http_status, 403);
+    assert.equal(JSON.stringify(forbiddenBody).includes('NeoXR'), false);
+    assert.equal((await fetch(base + '/api/ig?a=1')).status, 200);
+    assert.equal((await fetch(base + '/api/ig?a=2')).status, 200);
+    const limited = await fetch(base + '/api/ig?a=3');
+    assert.equal(limited.status, 429);
+    assert.ok(limited.headers.get('retry-after'));
+    assert.equal((await limited.json()).service, 'Zorvyn API');
+  } finally {
+    child.kill('SIGTERM');
+    await close(mock);
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
