@@ -1,0 +1,34 @@
+name: Build and publish Zorvyn API v1.8.3
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/build-spotify-v183.py
+      - .github/workflows/publish-spotify.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build release and run tests
+        run: python3 scripts/build-spotify-v183.py
+      - name: Commit release files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add latest.json releases/ Zorvyn-API-GitHub-v1.8.3.zip
+          git commit -m "release: publish Zorvyn API v1.8.3 with Spotify endpoints"
+          git push origin HEAD:main
