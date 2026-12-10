@@ -1,15 +1,18 @@
-ZORVYN API v1.8.2 - INSTALACIÓN RÁPIDA
+ZORVYN API - ACTUALIZADOR CORREGIDO
 
-1. Requisitos: Linux, Node.js 22+ y tar.
-2. En instalación nueva, copiar .env.example a .env.
-3. Configurar API_KEY con la clave NeoXR vigente y PORT según el panel.
-4. Conservar .env privado; nunca subirlo a GitHub.
-5. Configurar el panel para iniciar node index.js.
-6. El supervisor consulta latest.json cada cinco minutos y conserva .env al actualizar.
+MIGRACIÓN ÚNICA:
+1. Descargá https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/index.js
+2. Reemplazá el index.js de la RAÍZ del servidor (no el que está dentro de releases).
+3. Reiniciá el servidor/panel.
 
-YOUTUBE MEDIANTE NEOXR:
-- /api/youtube-audio?url=YOUTUBE_URL&quality=128kbps
-- /api/youtube-video?url=YOUTUBE_URL&quality=720p
-- /api/youtube?url=YOUTUBE_URL&type=video&quality=720p
+Al iniciar, recupera automáticamente .env desde la versión activa o releases anteriores si falta en la raíz, y lo copia a la carpeta activa.
 
-Zorvyn consulta https://api.neoxr.eu/api/youtube con url, type, quality y apikey. La clave sale de API_KEY en .env. NeoXR devuelve el enlace; la VPS no descarga el archivo.
+DESPUÉS:
+- Las actualizaciones se aplican sobre la MISMA carpeta activa.
+- No crea una carpeta nueva por cada versión.
+- Conserva .env y archivos locales fuera del paquete.
+- Verifica SHA-256, ejecuta pruebas y hace rollback si /health falla.
+- Actualiza también el index.js de arranque en la raíz.
+
+No publiques .env ni API_KEY. Requisitos: Node.js 22+ y tar.
+Repositorio: https://github.com/bot-seguridad/zorvyn-api

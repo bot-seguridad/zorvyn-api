@@ -1,24 +1,29 @@
 # Zorvyn API
 
-Versión estable: 1.8.2
+Versión de la API: **1.8.2**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
 
-## YouTube mediante NeoXR
+## Migración del actualizador (una sola vez)
 
-Zorvyn consulta GET https://api.neoxr.eu/api/youtube con url, type, quality y apikey. La clave se toma exclusivamente de API_KEY en el .env del servidor; nunca se guarda en GitHub ni se acepta una clave enviada por el consumidor.
+La versión anterior instalaba cada release en una carpeta distinta y solo copiaba `.env` desde la raíz. Si la clave estaba guardada dentro de `.zorvyn/releases/1.8.1/`, no llegaba a la carpeta de la versión siguiente.
 
-- GET /api/youtube-video?url=YOUTUBE_URL&quality=720p envía type=video y quality=720p.
-- GET /api/youtube-audio?url=YOUTUBE_URL&quality=128kbps envía type=audio y quality=128kbps.
-- GET /api/youtube?url=YOUTUBE_URL&type=video&quality=720p permite elegir el tipo.
-- GET /api/youtube-cnv?url=YOUTUBE_URL&format=mp3|mp4 mantiene el alias anterior.
+Para activar el actualizador corregido, reemplazá una sola vez el `index.js` de la raíz del servidor por el de este repositorio y reiniciá el panel:
 
-NeoXR devuelve el JSON y el enlace final. Zorvyn entrega esa respuesta directamente y no vuelve a descargar el archivo desde la VPS; así se elimina la descarga intermedia que recibía HTTP 403.
+https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/index.js
 
-## Instalación y actualizaciones
+Al arrancar, el nuevo `index.js`:
+- busca `.env` en la carpeta activa y en las releases anteriores;
+- si no hay `.env` en la raíz, lo recupera y lo guarda allí con permisos privados;
+- copia esa configuración a la instalación activa;
+- conserva la ruta de instalación que ya estaba en `.zorvyn/state.json`.
 
-Requisitos: Linux, Node.js 22 o superior y tar. Copiá index.js a la raíz donde está .env y configurá el panel para iniciar node index.js. El supervisor consulta latest.json cada cinco minutos, valida SHA-256, ejecuta las pruebas y comprueba /health. Conserva el .env original y hace rollback si la versión nueva no arranca.
+## Actualizaciones posteriores
 
-No subas .env, API_KEY ni credenciales al repositorio. Para una instalación nueva, copiá .env.example a .env y configurá API_KEY con tu clave vigente de NeoXR.
+Las nuevas versiones se descargan primero en una carpeta temporal `.zorvyn/staging-*`, se verifican con SHA-256 y se prueban. Después se aplican sobre la misma carpeta activa, sin crear `.zorvyn/releases/1.8.3`, `.zorvyn/releases/1.8.4`, etc. Se preservan `.env` y los archivos locales que no estén en el paquete; los archivos reemplazados tienen backup para rollback si falla `/health`.
 
-## Pruebas
+El `index.js` de la raíz también se actualiza para que el mecanismo siga vigente en futuras versiones.
 
-Ejecutar npm test. Las pruebas simulan NeoXR localmente; no validan la vigencia de tu clave ni el saldo de tu cuenta.
+## Seguridad
+
+No publiques `.env`, API keys, tokens ni contraseñas. El repositorio contiene solamente `.env.example`. Para una instalación nueva, copiá `.env.example` a `.env` y configurá `API_KEY` con una clave privada vigente.
+
+Requisitos: Linux, Node.js 22+ y `tar`. El repositorio público es `bot-seguridad/zorvyn-api`.
