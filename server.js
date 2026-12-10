@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.2';
+const VERSION = '1.8.3';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
