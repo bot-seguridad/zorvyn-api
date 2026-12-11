@@ -102,7 +102,7 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal((await fetch(base + '/app.js')).status, 200);
     assert.equal((await fetch(base + '/docs')).status, 200);
     const docs = await (await fetch(base + '/catalog')).json();
-    assert.equal(docs.routes.length, 3);
+    assert.equal(docs.routes.length, 4);
     assert.equal(docs.dynamic.enabled, true);
     assert.deepEqual(docs.dynamic.methods, ['GET']);
     assert.equal(JSON.stringify(docs).includes('SECRETO_UNICO'), false);
