@@ -35,7 +35,7 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     const u = new URL(req.url, 'http://localhost');
     seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), image: u.searchParams.get('image'), method: req.method };
     if (u.pathname.endsWith('/remini')) {
-      await new Promise(r => setTimeout(r, 1200));
+      await new Promise(r => setTimeout(r, 1500));
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ status: true, data: { enhanced: true } }));
       return;
@@ -82,7 +82,7 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: scratch,
-    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '30', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', REMINI_TIMEOUT_MS: '2500', TRUST_PROXY: 'none' },
+    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '30', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', TRUST_PROXY: 'none' },
     stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
@@ -163,8 +163,8 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(forbiddenBody.service, 'Zorvyn API');
     assert.equal(forbiddenBody.http_status, 403);
     assert.equal(JSON.stringify(forbiddenBody).includes('NeoXR'), false);
-    // Remini waits 1.2 s while the general gateway timeout is only 1 s.
-    // Its dedicated 2.5 s timeout must allow the provider response to complete.
+    // Remini waits 1.5 s while the general gateway timeout is only 1 s.
+    // No local timeout is applied to Remini, so the upstream response is allowed to complete.
     const reminiImage = 'https://images.example/cat.jpg';
     const reminiResponse = await fetch(base + '/api/remini?image=' + encodeURIComponent(reminiImage));
     assert.equal(reminiResponse.status, 200);
