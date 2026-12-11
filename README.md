@@ -1,6 +1,6 @@
 # Zorvyn API
 
-Versión de la API: **1.8.4**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
+Versión de la API: **1.8.5**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
 
 ## Migración del actualizador (una sola vez)
 
@@ -24,12 +24,9 @@ El `index.js` de la raíz también se actualiza para que el mecanismo siga vigen
 
 ## Tiempo de espera de Remini
 
-Remini utiliza un tiempo de espera independiente para permitir que el proveedor termine de mejorar imágenes sin aumentar la espera de los demás endpoints.
+La ruta `/api/remini` no tiene un timeout local de Zorvyn: mantiene la solicitud abierta hasta que NeoXR responda o el cliente cierre la conexión. Si el cliente se desconecta, Zorvyn cancela la solicitud al proveedor y libera recursos.
 
-- `REMINI_TIMEOUT_MS=120000`: 120.000 milisegundos (2 minutos).
-- `UPSTREAM_TIMEOUT_MS=25000`: el tiempo general para los demás endpoints.
-
-Si Remini tarda más de dos minutos, Zorvyn devolverá HTTP 504. El valor de Remini se puede ajustar entre 1 y 180 segundos.
+Los demás endpoints conservan `UPSTREAM_TIMEOUT_MS=25000` (25 segundos). Esta configuración no puede eliminar los límites que impongan NeoXR, el alojamiento, un proxy inverso o el navegador del usuario.
 
 ## Spotify mediante NeoXR
 
