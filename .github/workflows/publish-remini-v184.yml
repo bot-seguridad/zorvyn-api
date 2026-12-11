@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - scripts/build-remini-v184.py
+      - tests/gateway.test.js
+      - server.js
+      - .env.example
       - .github/workflows/publish-remini-v184.yml
 
 permissions:
