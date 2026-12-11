@@ -1,6 +1,6 @@
 # Zorvyn API
 
-Versión de la API: **1.8.3**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
+Versión de la API: **1.8.4**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
 
 ## Migración del actualizador (una sola vez)
 
@@ -21,6 +21,15 @@ Al arrancar, el nuevo `index.js`:
 Las nuevas versiones se descargan primero en una carpeta temporal `.zorvyn/staging-*`, se verifican con SHA-256 y se prueban. Después se aplican sobre la misma carpeta activa, sin crear `.zorvyn/releases/1.8.3`, `.zorvyn/releases/1.8.4`, etc. Se preservan `.env` y los archivos locales que no estén en el paquete; los archivos reemplazados tienen backup para rollback si falla `/health`.
 
 El `index.js` de la raíz también se actualiza para que el mecanismo siga vigente en futuras versiones.
+
+## Tiempo de espera de Remini
+
+Remini utiliza un tiempo de espera independiente para permitir que el proveedor termine de mejorar imágenes sin aumentar la espera de los demás endpoints.
+
+- `REMINI_TIMEOUT_MS=120000`: 120.000 milisegundos (2 minutos).
+- `UPSTREAM_TIMEOUT_MS=25000`: el tiempo general para los demás endpoints.
+
+Si Remini tarda más de dos minutos, Zorvyn devolverá HTTP 504. El valor de Remini se puede ajustar entre 1 y 180 segundos.
 
 ## Spotify mediante NeoXR
 
