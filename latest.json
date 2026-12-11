@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "channel": "stable",
-  "releasedAt": "2026-12-10T11:49:35Z",
+  "releasedAt": "2026-12-11T18:19:04Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.3.tar.gz",
-  "sha256": "ae1434a5b58cd7ef91626755e0b6935e45c53c9880a5d0883bda7a61ec62ce5b",
-  "notes": "Zorvyn API v1.8.3: agrega /api/spotify y /api/spotify-search mediante el gateway NeoXR; conserva API_KEY en .env y actualiza sobre la instalación activa."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.4.tar.gz",
+  "sha256": "bd99edc1750b6160e18dea0e5e6354da5d3f82d73e4c95b8c1550d44991991e4",
+  "notes": "Zorvyn API v1.8.4: aumenta el tiempo de espera de /api/remini a 120 segundos mediante REMINI_TIMEOUT_MS, sin cambiar el tiempo general de los demás endpoints; conserva .env y actualiza sobre la instalación activa."
 }
