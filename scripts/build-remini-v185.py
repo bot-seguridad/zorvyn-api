@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 ROOT = Path.cwd()
-VERSION = "1.8.5"
+VERSION = "1.8.5"  # release with no local timeout for /api/remini
 OWNER = "bot-seguridad"
 REPO = "zorvyn-api"
 RUNTIME_FILES = [
