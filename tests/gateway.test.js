@@ -133,16 +133,6 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(seen.key, 'SECRETO_UNICO');
     assert.equal(seen.url, 'https://example.com/video');
 
-    // Remini waits 1.2 s while the general gateway timeout is only 1 s.
-    // Its dedicated 2.5 s timeout must allow the provider response to complete.
-    const reminiImage = 'https://images.example/cat.jpg';
-    const reminiResponse = await fetch(base + '/api/remini?image=' + encodeURIComponent(reminiImage));
-    assert.equal(reminiResponse.status, 200);
-    const remini = await reminiResponse.json();
-    assert.equal(remini.status, true);
-    assert.equal(remini.data.enhanced, true);
-    assert.equal(seen.pathname, '/api/remini');
-    assert.equal(seen.image, reminiImage);
 
     const tikResp = await fetch(base + '/api/tiktok?url=https%3A%2F%2Fvt.tiktok.com%2Ftest%2F');
     assert.equal(tikResp.status, 200);
@@ -179,6 +169,16 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(limited.status, 429);
     assert.ok(limited.headers.get('retry-after'));
     assert.equal((await limited.json()).service, 'Zorvyn API');
+    // Remini waits 1.2 s while the general gateway timeout is only 1 s.
+    // Its dedicated 2.5 s timeout must allow the provider response to complete.
+    const reminiImage = 'https://images.example/cat.jpg';
+    const reminiResponse = await fetch(base + '/api/remini?image=' + encodeURIComponent(reminiImage));
+    assert.equal(reminiResponse.status, 200);
+    const remini = await reminiResponse.json();
+    assert.equal(remini.status, true);
+    assert.equal(remini.data.enhanced, true);
+    assert.equal(seen.pathname, '/api/remini');
+    assert.equal(seen.image, reminiImage);
   } finally {
     child.kill('SIGTERM');
     await close(mock);
