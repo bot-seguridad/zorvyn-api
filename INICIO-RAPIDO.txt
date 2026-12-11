@@ -23,7 +23,7 @@ SPOTIFY MEDIANTE NEOXR:
 
 Ambos endpoints usan UPSTREAM_URL y API_KEY del .env privado. La clave no se expone en la URL pública ni se publica en GitHub.
 
-TIEMPO DE ESPERA REMINI (v1.8.4):
-- REMINI_TIMEOUT_MS=120000
-- 120000 milisegundos = 120 segundos = 2 minutos.
-- Solo afecta a /api/remini; los demás endpoints conservan UPSTREAM_TIMEOUT_MS.
+TIEMPO DE ESPERA REMINI (v1.8.5):
+- /api/remini no tiene timeout local: espera a que NeoXR responda o el cliente cierre la conexión.
+- Los demás endpoints conservan UPSTREAM_TIMEOUT_MS (25 segundos).
+- NeoXR, el alojamiento, un proxy o el navegador todavía pueden imponer sus propios límites.
