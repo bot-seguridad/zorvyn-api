@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.3';
+const VERSION = '1.8.4';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -44,6 +44,8 @@ const conf = {
   maxBodyBytes: numEnv('MAX_BODY_BYTES', 262144, 1024, 10485760),
   maxJsonBytes: numEnv('MAX_JSON_BYTES', 1048576, 1024, 10485760),
   timeoutMs: numEnv('UPSTREAM_TIMEOUT_MS', 25000, 1000, 180000),
+  // Remini can take longer to enhance an image; isolate its timeout from other endpoints.
+  reminiTimeoutMs: numEnv('REMINI_TIMEOUT_MS', 120000, 1000, 180000),
   cors: boolEnv('ENABLE_CORS', true),
   trustProxy: String(process.env.TRUST_PROXY || 'none').toLowerCase(),
   dynamicRoutes: boolEnv('DYNAMIC_ROUTES', true),
@@ -712,7 +714,8 @@ const server = http.createServer(async (req, res) => {
 
   active++;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), conf.timeoutMs);
+  const requestTimeoutMs = route?.path === '/remini' ? conf.reminiTimeoutMs : conf.timeoutMs;
+  const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
   timer.unref();
   res.once('close', () => { if (!res.writableEnded) controller.abort(); });
   try {
