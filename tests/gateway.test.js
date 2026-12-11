@@ -33,7 +33,13 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   let seen = null;
   const mock = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://localhost');
-    seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), method: req.method };
+    seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), image: u.searchParams.get('image'), method: req.method };
+    if (u.pathname.endsWith('/remini')) {
+      await new Promise(r => setTimeout(r, 1200));
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ status: true, data: { enhanced: true } }));
+      return;
+    }
     if (u.pathname.endsWith('/ig') && u.searchParams.has('error')) {
       res.writeHead(403, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: false, creator: '@neoxr.js', message: 'NeoXR upstream error', data: { key: u.searchParams.get('apikey') } }));
@@ -71,11 +77,12 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     ig: { path: '/ig', methods: ['GET'], description: 'Test IG' },
     tiktok: { path: '/tiktok', methods: ['GET'], description: 'Test binary' },
     post: { path: '/post', methods: ['POST'], description: 'Test POST' },
+    remini: { path: '/remini', methods: ['GET'], description: 'Test Remini timeout' },
   }));
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: scratch,
-    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '9', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', TRUST_PROXY: 'none' },
+    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '9', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', REMINI_TIMEOUT_MS: '2500', TRUST_PROXY: 'none' },
     stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
@@ -125,6 +132,17 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(ig.data.ok, true);
     assert.equal(seen.key, 'SECRETO_UNICO');
     assert.equal(seen.url, 'https://example.com/video');
+
+    // Remini waits 1.2 s while the general gateway timeout is only 1 s.
+    // Its dedicated 2.5 s timeout must allow the provider response to complete.
+    const reminiImage = 'https://images.example/cat.jpg';
+    const reminiResponse = await fetch(base + '/api/remini?image=' + encodeURIComponent(reminiImage));
+    assert.equal(reminiResponse.status, 200);
+    const remini = await reminiResponse.json();
+    assert.equal(remini.status, true);
+    assert.equal(remini.data.enhanced, true);
+    assert.equal(seen.pathname, '/api/remini');
+    assert.equal(seen.image, reminiImage);
 
     const tikResp = await fetch(base + '/api/tiktok?url=https%3A%2F%2Fvt.tiktok.com%2Ftest%2F');
     assert.equal(tikResp.status, 200);
