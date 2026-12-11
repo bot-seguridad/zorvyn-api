@@ -22,3 +22,8 @@ SPOTIFY MEDIANTE NEOXR:
 - /api/spotify-search?q=Daft+Punk
 
 Ambos endpoints usan UPSTREAM_URL y API_KEY del .env privado. La clave no se expone en la URL pública ni se publica en GitHub.
+
+TIEMPO DE ESPERA REMINI (v1.8.4):
+- REMINI_TIMEOUT_MS=120000
+- 120000 milisegundos = 120 segundos = 2 minutos.
+- Solo afecta a /api/remini; los demás endpoints conservan UPSTREAM_TIMEOUT_MS.
