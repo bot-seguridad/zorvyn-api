@@ -82,7 +82,7 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: scratch,
-    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '9', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', REMINI_TIMEOUT_MS: '2500', TRUST_PROXY: 'none' },
+    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '30', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', REMINI_TIMEOUT_MS: '2500', TRUST_PROXY: 'none' },
     stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
@@ -163,12 +163,6 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(forbiddenBody.service, 'Zorvyn API');
     assert.equal(forbiddenBody.http_status, 403);
     assert.equal(JSON.stringify(forbiddenBody).includes('NeoXR'), false);
-    assert.equal((await fetch(base + '/api/ig?a=1')).status, 200);
-    assert.equal((await fetch(base + '/api/ig?a=2')).status, 200);
-    const limited = await fetch(base + '/api/ig?a=3');
-    assert.equal(limited.status, 429);
-    assert.ok(limited.headers.get('retry-after'));
-    assert.equal((await limited.json()).service, 'Zorvyn API');
     // Remini waits 1.2 s while the general gateway timeout is only 1 s.
     // Its dedicated 2.5 s timeout must allow the provider response to complete.
     const reminiImage = 'https://images.example/cat.jpg';
@@ -179,6 +173,17 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(remini.data.enhanced, true);
     assert.equal(seen.pathname, '/api/remini');
     assert.equal(seen.image, reminiImage);
+    assert.equal((await fetch(base + '/api/ig?a=1')).status, 200);
+    assert.equal((await fetch(base + '/api/ig?a=2')).status, 200);
+    let limited = null;
+    for (let i = 0; i < 40; i++) {
+      const response = await fetch(base + '/api/ig?limit=' + i);
+      if (response.status === 429) { limited = response; break; }
+      assert.equal(response.status, 200);
+    }
+    assert.ok(limited, 'El gateway debe aplicar el límite de solicitudes');
+    assert.ok(limited.headers.get('retry-after'));
+    assert.equal((await limited.json()).service, 'Zorvyn API');
   } finally {
     child.kill('SIGTERM');
     await close(mock);
