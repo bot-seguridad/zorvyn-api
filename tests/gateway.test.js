@@ -74,6 +74,8 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   fs.copyFileSync(path.join(__dirname, '..', 'server.js'), path.join(scratch, 'server.js'));
   fs.mkdirSync(path.join(scratch, 'public'));
   fs.mkdirSync(path.join(scratch, 'lib'));
+  fs.mkdirSync(path.join(scratch, 'providers'));
+  fs.copyFileSync(path.join(__dirname, '..', 'providers', 'neoxr-yts.mjs'), path.join(scratch, 'providers', 'neoxr-yts.mjs'));
   fs.copyFileSync(path.join(__dirname,'..','lib','temporary-streams.js'),path.join(scratch,'lib','temporary-streams.js'));
   for (const file of ['index.html', 'style.css', 'app.js']) {
     fs.copyFileSync(path.join(__dirname, '..', 'public', file), path.join(scratch, 'public', file));
@@ -112,7 +114,9 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(docs.dynamic.enabled, true);
     assert.deepEqual(docs.dynamic.methods, ['GET']);
     assert.equal(JSON.stringify(docs).includes('SECRETO_UNICO'), false);
-    const ytsResponse = await fetch(base + '/api/yts?q=komang&apikey=INJECTADA');
+    const ytsMissingQuery = await fetch(base + '/api/yts');
+    assert.equal(ytsMissingQuery.status, 400);
+        const ytsResponse = await fetch(base + '/api/yts?q=komang&apikey=INJECTADA');
     assert.equal(ytsResponse.status, 200);
     const yts = await ytsResponse.json();
     assert.equal(yts.status, true);
