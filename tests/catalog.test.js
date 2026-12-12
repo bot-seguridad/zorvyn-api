@@ -10,8 +10,8 @@ const { spawn } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const routes = JSON.parse(fs.readFileSync(path.join(root, 'routes.json'), 'utf8'));
-test('63 endpoints declarados con categorías, parámetros y un solo probado en la cuenta', () => {
-  assert.equal(Object.keys(routes).length, 63);
+test('64 endpoints declarados con categorías, parámetros y un solo probado en la cuenta', () => {
+  assert.equal(Object.keys(routes).length, 64);
   assert.ok(Object.keys(routes).length > 50);
   const names = ['tiktok','tiktokfull','ig','igstory','youtube','yt-playlist','pinterest','gemini-chat','gpt-pro','remini','ocr','mediafire','gempa'];
   names.forEach(name => assert.ok(routes[name], `Falta ${name}`));
@@ -19,6 +19,9 @@ test('63 endpoints declarados con categorías, parámetros y un solo probado en 
   assert.equal(routes.spotify.path, '/spotify');
   assert.ok(routes.spotify.params.some(p => p.name === 'url'));
   assert.equal(routes['spotify-search'].path, '/spotify-search');
+  assert.equal(routes.yts.path, '/yts');
+  assert.ok(routes.yts.params.some(p => p.name === 'q'));
+  assert.equal(routes.yts.handler, 'neoxr-yts');
   assert.ok(routes['spotify-search'].params.some(p => p.name === 'q'));
   assert.ok(routes.igstory.params.some(p => p.name === 'username'));
   assert.ok(Object.values(routes).filter(v => v.verified).length === 1);
@@ -68,28 +71,30 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     const sectionsResponse = await fetch(base+'/sections');
     assert.equal(sectionsResponse.status,200);
     const sectionsJson = await sectionsResponse.json();
-    assert.equal(sectionsJson.total_endpoints,63);
-    assert.equal(sectionsJson.sections.reduce((n,s) => n+s.total,0),63);
+    assert.equal(sectionsJson.total_endpoints,64);
+    assert.equal(sectionsJson.sections.reduce((n,s) => n+s.total,0),64);
     assert.ok(sectionsJson.sections.some(s=>s.name==='Descargas'));
     assert.ok(!JSON.stringify(sectionsJson).includes('CONTRASENA_DE_PRUEBA'));
     const response = await fetch(base+'/catalog');
     assert.equal(response.status,200);
     const json=await response.json();
-    assert.equal(json.total,63);
-    assert.equal(json.routes.length,63);
+    assert.equal(json.total,64);
+    assert.equal(json.routes.length,64);
     assert.equal(json.tested,1);
     assert.ok(json.routes.some(r=>r.endpoint==='/api/youtube' && r.params.some(p=>p.name==='quality')));
     assert.ok(json.routes.some(r=>r.endpoint==='/api/spotify' && r.params.some(p=>p.name==='url')));
     assert.ok(json.routes.some(r=>r.endpoint==='/api/spotify-search' && r.params.some(p=>p.name==='q')));
+    assert.ok(json.routes.some(r=>r.endpoint==='/api/yts' && r.params.some(p=>p.name==='q')));
     assert.ok(json.routes.some(r=>r.endpoint==='/api/igstory' && r.params.some(p=>p.name==='username')));
     assert.ok(!JSON.stringify(json).includes('CONTRASENA_DE_PRUEBA'));
     assert.ok(!JSON.stringify(json).includes('neoxr'));
     const spec=await (await fetch(base+'/openapi.json')).json();
     assert.equal(spec.openapi, '3.0.3');
-    assert.equal(Object.keys(spec.paths).length,63);
+    assert.equal(Object.keys(spec.paths).length,64);
     assert.ok(spec.paths['/api/youtube'].get.parameters.some(p=>p.name==='quality'));
     assert.ok(spec.paths['/api/spotify'].get.parameters.some(p=>p.name==='url'));
     assert.ok(spec.paths['/api/spotify-search'].get.parameters.some(p=>p.name==='q'));
+    assert.ok(spec.paths['/api/yts'].get.parameters.some(p=>p.name==='q'));
     assert.ok(!JSON.stringify(spec).includes('neoxr'));
     assert.ok(!JSON.stringify(spec).includes('CONTRASENA_DE_PRUEBA'));
     const html=await (await fetch(base+'/')).text();
