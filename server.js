@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.8';
+const VERSION = '1.8.9';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -27,6 +27,7 @@ function boolEnv(name, fallback) {
 
 const conf = {
   port: numEnv('PORT', process.env.SERVER_PORT || 3000, 1, 65535),
+  host: String(process.env.HOST || '0.0.0.0').trim(),
   base: String(process.env.UPSTREAM_URL || 'https://api.neoxr.eu/api').replace(/\/+$/, '') + '/',
   key: String(process.env.API_KEY || '').trim(),
   brand: String(process.env.BRAND_NAME || 'Zorvyn API').trim(),
@@ -123,12 +124,18 @@ let activeStreams = 0;
 const buckets = new Map();
 let active = 0;
 function clientIp(req) {
+  const remote = String(req.socket.remoteAddress || '');
+  const internalProxy = remote === '127.0.0.1' || remote === '::1' || remote.startsWith('::ffff:127.');
+  if (internalProxy) {
+    const forwarded = req.headers['x-zorvyn-client-ip'];
+    if (typeof forwarded === 'string' && forwarded.length > 0 && forwarded.length < 80) return forwarded;
+  }
   if (conf.trustProxy === 'cloudflare') {
     // Solo activar si firewall/proxy impide conexiones directas y reemplaza este header.
     const ip = req.headers['cf-connecting-ip'];
     if (typeof ip === 'string' && ip.length < 80) return ip;
   }
-  return req.socket.remoteAddress || 'unknown';
+  return remote || 'unknown';
 }
 function limited(ip) {
   const now = Date.now();
@@ -582,16 +589,16 @@ const server = http.createServer(async (req, res) => {
   catch { reply(res, 400, { status: false, message: 'URL inválida' }); return; }
 
   if (req.method === 'GET' && incoming.pathname === '/health') {
-    reply(res, 200, { status: true, service: conf.brand, uptime_seconds: Math.floor(process.uptime()) });
+    reply(res, 200, { status: true, service: conf.brand, version: VERSION, uptime_seconds: Math.floor(process.uptime()) });
     return;
   }
-  if (req.method === 'GET' && (incoming.pathname === '/' || incoming.pathname === '/api' || incoming.pathname === '/api/')) {
-    reply(res, 200, publicEndpointIndex(), {}, 2);
-    return;
-  }
-  if (req.method === 'GET' && incoming.pathname === '/docs') {
+  if (req.method === 'GET' && (incoming.pathname === '/' || incoming.pathname === '/docs')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'", 'X-Content-Type-Options': 'nosniff' });
     res.end(publicPage());
+    return;
+  }
+  if (req.method === 'GET' && (incoming.pathname === '/api' || incoming.pathname === '/api/' || incoming.pathname === '/endpoints.json')) {
+    reply(res, 200, publicEndpointIndex(), {}, 2);
     return;
   }
   if (req.method === 'GET' && incoming.pathname === '/style.css') {
@@ -856,6 +863,24 @@ const server = http.createServer(async (req, res) => {
 });
 server.headersTimeout = 15000;
 server.requestTimeout = 30000;
-server.listen(conf.port, '0.0.0.0', () => {
-  console.log(`${conf.brand} escuchando en puerto ${conf.port} | rutas=${routes.size} | clave=${conf.key ? 'configurada' : 'pendiente'}`);
+server.listen(conf.port, conf.host, () => {
+  console.log(`${conf.brand} escuchando en ${conf.host}:${conf.port} | rutas=${routes.size} | clave=${conf.key ? 'configurada' : 'pendiente'}`);
 });
+
+// Al retirar una versión, dejar de aceptar solicitudes nuevas y completar las
+// que ya están en curso antes de salir. El supervisor cambia el tráfico primero.
+let shuttingDown = false;
+function gracefulClose(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Cerrando ordenadamente por ${signal}; esperando solicitudes activas`);
+  const force = setTimeout(() => process.exit(1), 120000);
+  force.unref();
+  server.close(() => {
+    clearTimeout(force);
+    process.exit(0);
+  });
+  server.closeIdleConnections?.();
+}
+process.on('SIGTERM', () => gracefulClose('SIGTERM'));
+process.on('SIGINT', () => gracefulClose('SIGINT'));
