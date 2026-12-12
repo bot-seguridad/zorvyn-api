@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.7';
+const VERSION = '1.8.8';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -172,7 +172,7 @@ function sanitizePublicValue(value) {
   }
   return value;
 }
-function reply(res, status, data, extraHeaders = {}) {
+function reply(res, status, data, extraHeaders = {}, indent = 0) {
   if (res.headersSent || res.destroyed) return;
   // Los errores locales usan la misma marca que las respuestas del proxy.
   if (data && typeof data === 'object' && typeof data.status === 'boolean' && !data.service) {
@@ -184,7 +184,7 @@ function reply(res, status, data, extraHeaders = {}) {
     'X-Content-Type-Options': 'nosniff',
     ...extraHeaders,
   });
-  res.end(JSON.stringify(sanitizePublicValue(data)));
+  res.end(JSON.stringify(sanitizePublicValue(data), null, indent));
 }
 function routeInfo() {
   return Array.from(routes, ([name, route]) => ({
@@ -192,6 +192,31 @@ function routeInfo() {
     category: route.category, example: route.example, verified: route.verified, params: route.params,
     integration: route.handler === 'cnv' ? 'converter' : route.handler === 'youtube-download' ? 'youtube-download' : route.handler === 'youtube-search' ? 'youtube-search' : undefined,
   }));
+}
+function publicEndpointIndex() {
+  const endpoints = routeInfo().map(route => ({
+    ...route,
+    example_url: route.endpoint + (route.example || ''),
+    verification: route.verified ? 'probado' : 'sin verificar',
+  }));
+  return {
+    status: true,
+    service: conf.brand,
+    version: VERSION,
+    description: 'Índice público de endpoints registrados en Zorvyn API.',
+    total_endpoints: endpoints.length,
+    verified_endpoints: endpoints.filter(route => route.verified).length,
+    dynamic_routes: {
+      enabled: conf.dynamicRoutes,
+      methods: conf.dynamicRoutes ? (conf.dynamicPost ? ['GET', 'POST'] : ['GET']) : [],
+      note: 'Las rutas dinámicas que no están registradas en el catálogo no se pueden enumerar aquí.',
+    },
+    endpoints,
+    documentation: '/docs',
+    catalog: '/catalog',
+    sections: '/sections',
+    openapi: '/openapi.json',
+  };
 }
 function openApiSpecification() {
   const paths = {};
@@ -560,7 +585,11 @@ const server = http.createServer(async (req, res) => {
     reply(res, 200, { status: true, service: conf.brand, uptime_seconds: Math.floor(process.uptime()) });
     return;
   }
-  if (req.method === 'GET' && (incoming.pathname === '/' || incoming.pathname === '/docs')) {
+  if (req.method === 'GET' && (incoming.pathname === '/' || incoming.pathname === '/api' || incoming.pathname === '/api/')) {
+    reply(res, 200, publicEndpointIndex(), {}, 2);
+    return;
+  }
+  if (req.method === 'GET' && incoming.pathname === '/docs') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'", 'X-Content-Type-Options': 'nosniff' });
     res.end(publicPage());
     return;
