@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -16,7 +17,8 @@ const {
   ensureRootEnv,
   applyStagedRelease,
   rollbackStagedRelease,
-  commitStagedRelease
+  commitStagedRelease,
+  createProxyServer
 } = require('../index.js');
 
 test('versiones semánticas: valida y compara correctamente', () => {
@@ -158,5 +160,37 @@ test('actualización in-place: commit conserva cambios y elimina la copia tempor
     assert.equal(fs.existsSync(transaction.backupDir), false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('proxy permanente: cambia al backend nuevo sin cerrar el puerto público', async () => {
+  const first = http.createServer((req, res) => res.end('version-anterior'));
+  const second = http.createServer((req, res) => res.end('version-nueva'));
+  const listen = server => new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve(server.address().port));
+  });
+  const close = server => new Promise(resolve => {
+    server.closeAllConnections?.();
+    server.close(() => resolve());
+  });
+  let active = null;
+  let proxy = null;
+  try {
+    const firstPort = await listen(first);
+    const secondPort = await listen(second);
+    active = { port: firstPort };
+    proxy = createProxyServer(() => active);
+    const proxyPort = await listen(proxy);
+    const url = `http://127.0.0.1:${proxyPort}/health`;
+    assert.equal(await (await fetch(url)).text(), 'version-anterior');
+    active = { port: secondPort };
+    assert.equal(await (await fetch(url)).text(), 'version-nueva');
+    assert.equal(proxy.listening, true);
+    assert.equal(proxy.address().port, proxyPort);
+  } finally {
+    if (proxy?.listening) await close(proxy);
+    if (first.listening) await close(first);
+    if (second.listening) await close(second);
   }
 });
