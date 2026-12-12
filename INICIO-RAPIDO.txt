@@ -1,4 +1,4 @@
-ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.7)
+ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.8)
 
 MIGRACIÓN ÚNICA:
 1. Descargá https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/index.js
@@ -17,7 +17,15 @@ DESPUÉS:
 No publiques .env ni API_KEY. Requisitos: Node.js 22+ y tar.
 Repositorio: https://github.com/bot-seguridad/zorvyn-api
 
-BUSQUEDA DE YOUTUBE (v1.8.7):
+INDICE PUBLICO DE ENDPOINTS (v1.8.8):
+- https://www.zorvyn.duckdns.org/ devuelve todos los endpoints registrados en JSON con sangria.
+- https://www.zorvyn.duckdns.org/api es un alias del indice.
+- El indice se genera desde routes.json; los endpoints nuevos aparecen automaticamente al publicarse la siguiente actualizacion y reiniciarse la API.
+- La documentacion web interactiva sigue en https://www.zorvyn.duckdns.org/docs.
+- Cada entrada informa metodo, categoria, parametros, ejemplo y si fue verificada.
+- Las rutas dinamicas no registradas en routes.json no se pueden enumerar.
+
+BUSQUEDA DE YOUTUBE (v1.8.8):
 - /api/yts?q=komang
 - Busca videos por texto y devuelve titulo, URL, miniatura, duracion, visitas y autor.
 - Devuelve los datos de los videos encontrados (titulo, URL, miniatura, duracion, visitas y autor).
