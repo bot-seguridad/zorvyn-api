@@ -6,16 +6,6 @@ on:
       - main
     paths:
       - scripts/build-yts-v186.py
-      - tests/gateway.test.js
-      - tests/catalog.test.js
-      - server.js
-      - routes.json
-      - providers/neoxr-yts.mjs
-      - package.json
-      - .env.example
-      - README.md
-      - INICIO-RAPIDO.txt
-      - .github/workflows/publish-yts-v186.yml
 
 permissions:
   contents: write
