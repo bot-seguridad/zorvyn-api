@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.5",
+  "version": "1.8.6",
   "channel": "stable",
-  "releasedAt": "2026-12-11T18:31:12Z",
+  "releasedAt": "2026-12-12T07:20:31Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.5.tar.gz",
-  "sha256": "93d2eec58098379b43325e80fad639d25469854600beacffce420447c18b24ac",
-  "notes": "Zorvyn API v1.8.5: /api/remini espera la respuesta de NeoXR sin timeout local y cancela si el cliente se desconecta; los demás endpoints conservan UPSTREAM_TIMEOUT_MS. Actualización in-place que conserva .env."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.6.tar.gz",
+  "sha256": "ae8b212401c35def5e8319847fcbdf220c0aaf4a904994b035d8b348ec925949",
+  "notes": "Zorvyn API v1.8.6: agrega GET /api/yts?q=texto mediante NeoXR YTS. Usa API_KEY privada del .env, conserva los resultados y no publica la clave. Mantiene /api/remini sin timeout local y actualiza la misma instalación preservando .env."
 }
