@@ -33,7 +33,12 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   let seen = null;
   const mock = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://localhost');
-    seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), image: u.searchParams.get('image'), method: req.method };
+    seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), image: u.searchParams.get('image'), q: u.searchParams.get('q'), method: req.method };
+    if (u.pathname.endsWith('/yts')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ creator: '@neoxr.js', status: true, data: [{ type: 'video', videoId: 'fKRtnMYMW08', url: 'https://youtube.com/watch?v=fKRtnMYMW08', title: 'KOMANG - RAIM LAODE LYRIC OFFICIAL', description: 'Test video', image: 'https://i.ytimg.com/vi/fKRtnMYMW08/hq720.jpg', thumbnail: 'https://i.ytimg.com/vi/fKRtnMYMW08/hq720.jpg', seconds: 239, timestamp: '3:59', duration: { seconds: 239, timestamp: '3:59' }, ago: '3y ago', views: 238930087, author: { name: 'Raim Laode', url: 'https://youtube.com/channel/UC6CRezCe1QhJfNpdTOXx5Sg' } }] }));
+      return;
+    }
     if (u.pathname.endsWith('/remini')) {
       await new Promise(r => setTimeout(r, 1500));
       res.setHeader('Content-Type', 'application/json');
@@ -78,11 +83,12 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     tiktok: { path: '/tiktok', methods: ['GET'], description: 'Test binary' },
     post: { path: '/post', methods: ['POST'], description: 'Test POST' },
     remini: { path: '/remini', methods: ['GET'], description: 'Test Remini timeout' },
+    yts: { path: '/yts', methods: ['GET'], description: 'Test YouTube search', handler: 'neoxr-yts', params: [{ name: 'q', required: true, example: 'komang' }] },
   }));
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: scratch,
-    env: { ...process.env, PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '30', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', TRUST_PROXY: 'none' },
+    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '30', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', TRUST_PROXY: 'none' },
     stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
@@ -102,10 +108,24 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal((await fetch(base + '/app.js')).status, 200);
     assert.equal((await fetch(base + '/docs')).status, 200);
     const docs = await (await fetch(base + '/catalog')).json();
-    assert.equal(docs.routes.length, 4);
+    assert.equal(docs.routes.length, 5);
     assert.equal(docs.dynamic.enabled, true);
     assert.deepEqual(docs.dynamic.methods, ['GET']);
     assert.equal(JSON.stringify(docs).includes('SECRETO_UNICO'), false);
+    const ytsResponse = await fetch(base + '/api/yts?q=komang&apikey=INJECTADA');
+    assert.equal(ytsResponse.status, 200);
+    const yts = await ytsResponse.json();
+    assert.equal(yts.status, true);
+    assert.equal(yts.service, 'Zorvyn API');
+    assert.equal(Object.hasOwn(yts, 'creator'), false);
+    assert.equal(yts.data[0].videoId, 'fKRtnMYMW08');
+    assert.equal(yts.data[0].title, 'KOMANG - RAIM LAODE LYRIC OFFICIAL');
+    assert.equal(yts.data[0].author.name, 'Raim Laode');
+    assert.equal(seen.pathname, '/api/yts');
+    assert.equal(seen.q, 'komang');
+    assert.equal(seen.key, 'SECRETO_UNICO');
+    assert.equal(JSON.stringify(yts).includes('SECRETO_UNICO'), false);
+
     const newlySupported = await fetch(base + '/api/new-feature?url=https%3A%2F%2Fexample.com%2Ftest');
     assert.equal(newlySupported.status, 200);
     assert.equal((await newlySupported.json()).service, 'Zorvyn API');
