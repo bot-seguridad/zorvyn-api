@@ -1,18 +1,16 @@
 ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.9)
 
-MIGRACIÓN ÚNICA:
-1. Descargá https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/index.js
-2. Reemplazá el index.js de la RAÍZ del servidor (no el que está dentro de releases).
-3. Reiniciá el servidor/panel.
+ACTIVACION INICIAL:
+- La primera instalacion de v1.8.9 actualiza tambien el index.js de arranque en la raiz.
+- Si el supervisor que esta ejecutandose es anterior a v1.8.9, reinicia el panel una sola vez despues de instalar esta version para cargar el proxy permanente.
+- No borres ni reemplaces .env; el actualizador lo conserva y lo copia a la version activa.
 
-Al iniciar, recupera automáticamente .env desde la versión activa o releases anteriores si falta en la raíz, y lo copia a la carpeta activa.
-
-DESPUÉS:
-- Las actualizaciones se aplican sobre la MISMA carpeta activa.
-- No crea una carpeta nueva por cada versión.
-- Conserva .env y archivos locales fuera del paquete.
-- Verifica SHA-256, ejecuta pruebas y hace rollback si /health falla.
-- Actualiza también el index.js de arranque en la raíz.
+DESPUES:
+- Cada version nueva se instala en una carpeta independiente.
+- La version anterior sigue atendiendo mientras la nueva arranca y pasa /health.
+- Cuando la nueva esta lista, el proxy cambia el trafico y retira la anterior ordenadamente.
+- Si la nueva falla, se mantiene la version anterior.
+- Se conserva .env y se actualiza el index.js de arranque en la raiz.
 
 No publiques .env ni API_KEY. Requisitos: Node.js 22+ y tar.
 Repositorio: https://github.com/bot-seguridad/zorvyn-api
