@@ -255,7 +255,7 @@ function closeProxy() {
     const timer = setTimeout(() => {
       current.closeAllConnections?.();
       resolve();
-    }, 15000);
+    }, 120000);
     timer.unref();
     current.close(() => {
       clearTimeout(timer);
