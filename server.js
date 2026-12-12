@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.5';
+const VERSION = '1.8.6';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -49,6 +49,7 @@ const conf = {
   dynamicRoutes: boolEnv('DYNAMIC_ROUTES', true),
   dynamicPost: boolEnv('DYNAMIC_POST', false),
   neoxrYoutubeEnabled: boolEnv('NEOXR_YOUTUBE_ENABLED', true),
+  neoxrYtsEnabled: boolEnv('NEOXR_YTS_ENABLED', true),
   neoxrYoutubeEndpoint: String(process.env.NEOXR_YOUTUBE_ENDPOINT || 'https://api.neoxr.eu/api/youtube').trim(),
   streamEnabled: boolEnv('STREAM_ENABLED', true),
   streamTtl: numEnv('STREAM_TOKEN_TTL_SECONDS', 300, 30, 3600),
@@ -109,7 +110,7 @@ for (const [name, info] of Object.entries(routesData)) {
     category: String(info.category || 'General').slice(0, 45),
     example: String(info.example || '').slice(0, 600),
     verified: info.verified === true,
-    handler: ['cnv', 'neoxr-youtube'].includes(info.handler) ? info.handler : null,
+    handler: ['cnv', 'neoxr-youtube', 'neoxr-yts'].includes(info.handler) ? info.handler : null,
     cnvFormat: ['mp3', 'mp4'].includes(info.cnvFormat) ? info.cnvFormat : null,
     youtubeType: ['audio', 'video'].includes(info.youtubeType) ? info.youtubeType : null,
     params: Array.isArray(info.params) ? info.params.filter(v => v && /^[a-zA-Z0-9_-]{1,40}$/.test(String(v.name))).slice(0, 20).map(v => ({ name: String(v.name), required: v.required === true, example: String(v.example || '').slice(0, 200) })) : [],
@@ -173,7 +174,7 @@ function routeInfo() {
   return Array.from(routes, ([name, route]) => ({
     endpoint: `/api/${name}`, methods: route.methods, description: route.description,
     category: route.category, example: route.example, verified: route.verified, params: route.params,
-    integration: route.handler === 'cnv' ? 'converter' : route.handler === 'neoxr-youtube' ? 'youtube-api' : undefined,
+    integration: route.handler === 'cnv' ? 'converter' : route.handler === 'neoxr-youtube' ? 'youtube-api' : route.handler === 'neoxr-yts' ? 'youtube-search' : undefined,
   }));
 }
 function openApiSpecification() {
@@ -184,7 +185,7 @@ function openApiSpecification() {
       paths['/api/' + name][method.toLowerCase()] = {
         tags: [route.category],
         summary: route.description,
-        description: route.handler === 'neoxr-youtube' ? 'Consulta NeoXR YouTube API con la API_KEY privada del servidor. Devuelve la respuesta y el enlace del proveedor; el archivo no se descarga desde la VPS.' : route.handler === 'cnv' ? 'Conversión externa heredada de YouTube.' : (route.verified ? 'Probado en Zorvyn.' : 'Ruta encontrada en integraciones públicas; disponibilidad sin verificar.'),
+        description: route.handler === 'neoxr-youtube' ? 'Consulta NeoXR YouTube API con la API_KEY privada del servidor. Devuelve la respuesta y el enlace del proveedor; el archivo no se descarga desde la VPS.' : route.handler === 'neoxr-yts' ? 'Busca videos de YouTube mediante NeoXR YTS con la API_KEY privada del servidor.' : route.handler === 'cnv' ? 'Conversión externa heredada de YouTube.' : (route.verified ? 'Probado en Zorvyn.' : 'Ruta encontrada en integraciones públicas; disponibilidad sin verificar.'),
         operationId: method.toLowerCase() + '_' + name.replace(/[^a-z0-9]/g, '_'),
         parameters: route.params.map(param => ({ name: param.name, in: 'query', required: param.required, schema: { type: 'string', example: param.example } })),
         responses: {
@@ -378,6 +379,14 @@ function buildNeoXrYoutubePayload(incoming, route) {
     if (!/^(144|240|360|480|720|1080|1440|2160)p$/.test(quality)) throw new Error('Video: quality permitida 144p, 240p, 360p, 480p, 720p, 1080p, 1440p o 2160p');
   }
   return { url: 'https://www.youtube.com/watch?v=' + videoId, type, quality, format: type === 'audio' ? 'mp3' : 'mp4' };
+}
+
+function buildNeoXrYtsPayload(incoming) {
+  const q = String(incoming.searchParams.get('q') || '').trim();
+  if (!q) throw new Error('Ingresá el texto que querés buscar en q');
+  if (q.length > 200) throw new Error('La búsqueda no puede superar los 200 caracteres');
+  if (/[\\u0000-\\u001F\\u007F]/.test(q)) throw new Error('La búsqueda contiene caracteres no permitidos');
+  return { q };
 }
 
 function secretRedact(text) {
@@ -601,6 +610,28 @@ const server = http.createServer(async (req, res) => {
   if (quota.blocked) { reply(res, 429, { status: false, message: 'Límite temporal por IP', retry_after_seconds: quota.retry }, { 'Retry-After': String(quota.retry) }); return; }
   if (active >= conf.maxConcurrent) { reply(res, 503, { status: false, message: 'Servidor ocupado; vuelve a intentar' }, { 'Retry-After': '2' }); return; }
 
+
+  // Búsqueda de videos de YouTube mediante NeoXR YTS. La clave solo se agrega desde .env.
+  if (route?.handler === 'neoxr-yts') {
+    if (!conf.neoxrYtsEnabled) { reply(res, 503, { status: false, message: 'Búsqueda de YouTube deshabilitada en este servidor' }); return; }
+    let request;
+    try { request = buildNeoXrYtsPayload(incoming); }
+    catch (err) { reply(res, 400, { status: false, message: err.message }); return; }
+    active++;
+    try {
+      const { neoxrYts } = await import('./providers/neoxr-yts.mjs');
+      const result = await neoxrYts({ endpoint: new URL('yts', conf.base).toString(), apiKey: conf.key, ...request, timeoutMs: conf.timeoutMs });
+      const normalized = normalizeApiJson(result.body, result.httpStatus);
+      const safe = JSON.parse(secretRedact(JSON.stringify(normalized)));
+      if (!safe.status) { reply(res, 502, { ...safe, upstream_status: result.httpStatus }); return; }
+      reply(res, 200, safe);
+    } catch (err) {
+      debugWarning('NeoXR YouTube Search', err);
+      const message = secretRedact(String(err?.message || 'Error consultando NeoXR')).slice(0, 500);
+      reply(res, 502, { status: false, message: 'No se pudo consultar NeoXR YouTube Search', detail: message });
+    } finally { active--; }
+    return;
+  }
 
   // YouTube se resuelve directamente con NeoXR. La API_KEY se añade solo en la petición servidor-a-servidor.
   if (route?.handler === 'neoxr-youtube') {
