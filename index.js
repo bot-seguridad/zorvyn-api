@@ -8,8 +8,8 @@
  *
  * The updater reads latest.json from the public GitHub repository, verifies the
  * SHA-256 of the release bundle, runs tests, migrates/preserves .env, and applies
- * updates over the existing installation directory with rollback. No per-version
- * release folders are created after the first installation.
+ * updates into immutable version folders and switches a permanent public proxy
+ * only after the candidate backend passes its health check.
  * No GitHub token, npm install, database, or external updater dependency required.
  */
 
