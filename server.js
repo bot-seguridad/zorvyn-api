@@ -385,7 +385,7 @@ function buildNeoXrYtsPayload(incoming) {
   const q = String(incoming.searchParams.get('q') || '').trim();
   if (!q) throw new Error('Ingresá el texto que querés buscar en q');
   if (q.length > 200) throw new Error('La búsqueda no puede superar los 200 caracteres');
-  if (/[\\u0000-\\u001F\\u007F]/.test(q)) throw new Error('La búsqueda contiene caracteres no permitidos');
+  if (/[\u0000-\u001F\u007F]/.test(q)) throw new Error('La búsqueda contiene caracteres no permitidos');
   return { q };
 }
 
