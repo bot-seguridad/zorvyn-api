@@ -16,6 +16,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const http = require('node:http');
+const net = require('node:net');
 const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 
@@ -69,6 +71,8 @@ const TEST_TIMEOUT_MS = positiveInt('ZORVYN_TEST_TIMEOUT_MS', 120000, 10000, 600
 
 let activeDir = null;
 let managedChild = null;
+let activeBackend = null;
+let proxyServer = null;
 let shuttingDown = false;
 let checkingUpdate = false;
 let restartTimer = null;
@@ -170,6 +174,111 @@ function serverPort() {
   const raw = process.env.PORT ?? fileEnv.PORT ?? process.env.SERVER_PORT ?? fileEnv.SERVER_PORT ?? '3000';
   const port = Number(raw);
   return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : 3000;
+}
+
+function freeLocalPort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const port = probe.address().port;
+      probe.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+function removeHopByHopHeaders(headers) {
+  const clean = { ...headers };
+  const connectionTokens = String(clean.connection || '').split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
+  for (const name of [...connectionTokens, 'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'proxy-connection']) {
+    delete clean[name];
+  }
+  return clean;
+}
+
+// Proxy permanente: conserva el puerto público mientras cambia el backend activo.
+function createProxyServer(getBackend) {
+  const proxy = http.createServer((req, res) => {
+    const backend = getBackend();
+    if (!backend || !backend.port) {
+      res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '2' });
+      res.end(JSON.stringify({ status: false, service: 'Zorvyn API', message: 'Servidor iniciando; vuelve a intentar' }));
+      return;
+    }
+    const headers = removeHopByHopHeaders(req.headers);
+    headers.host = `127.0.0.1:${backend.port}`;
+    headers['x-zorvyn-client-ip'] = req.socket.remoteAddress || 'unknown';
+    const upstream = http.request({
+      hostname: '127.0.0.1',
+      port: backend.port,
+      method: req.method,
+      path: req.url,
+      headers,
+      agent: false,
+    }, upstreamResponse => {
+      const responseHeaders = removeHopByHopHeaders(upstreamResponse.headers);
+      res.writeHead(upstreamResponse.statusCode || 502, responseHeaders);
+      upstreamResponse.pipe(res);
+    });
+    upstream.on('error', () => {
+      if (!res.headersSent && !res.destroyed) {
+        res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ status: false, service: 'Zorvyn API', message: 'No se pudo conectar con el servidor' }));
+      } else if (!res.destroyed) res.destroy();
+    });
+    req.on('aborted', () => upstream.destroy());
+    res.on('close', () => { if (!res.writableEnded) upstream.destroy(); });
+    req.pipe(upstream);
+  });
+  proxy.headersTimeout = 15000;
+  proxy.requestTimeout = 0;
+  proxy.keepAliveTimeout = 65000;
+  return proxy;
+}
+
+function startProxy() {
+  return new Promise((resolve, reject) => {
+    proxyServer = createProxyServer(() => activeBackend);
+    proxyServer.once('error', reject);
+    proxyServer.listen(serverPort(), '0.0.0.0', () => {
+      log(`Proxy público escuchando en puerto ${serverPort()}`);
+      resolve(proxyServer);
+    });
+  });
+}
+
+function closeProxy() {
+  if (!proxyServer || !proxyServer.listening) return Promise.resolve();
+  const current = proxyServer;
+  proxyServer = null;
+  return new Promise(resolve => {
+    const timer = setTimeout(() => {
+      current.closeAllConnections?.();
+      resolve();
+    }, 15000);
+    timer.unref();
+    current.close(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
+function activateBackend(record) {
+  const previous = activeBackend;
+  activeBackend = record;
+  managedChild = record;
+  return previous;
+}
+
+function updateRootBootstrap(dir) {
+  const source = path.join(dir, 'index.js');
+  if (!fs.existsSync(source)) throw new Error('La versión nueva no incluye index.js');
+  const destination = path.join(ROOT, 'index.js');
+  const temporary = path.join(ROOT, `.index.js.${process.pid}.tmp`);
+  fs.copyFileSync(source, temporary);
+  try { fs.chmodSync(temporary, fs.statSync(source).mode & 0o777); } catch {}
+  fs.renameSync(temporary, destination);
 }
 
 async function fetchBytes(url, maxBytes, timeoutMs = 60000) {
@@ -433,8 +542,7 @@ async function installRelease(manifest, updateTargetDir = null) {
   }
 }
 
-async function waitForHealth(child, timeoutMs) {
-  const port = serverPort();
+async function waitForHealth(child, timeoutMs, port, expectedVersion = null) {
   const url = `http://127.0.0.1:${port}/health`;
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
@@ -443,69 +551,76 @@ async function waitForHealth(child, timeoutMs) {
       const response = await fetch(url, { signal: AbortSignal.timeout(1200) });
       if (response.ok) {
         const body = await response.json().catch(() => null);
-        if (body?.status === true) return true;
+        if (body?.status === true && (!expectedVersion || body.version === expectedVersion)) return true;
       }
     } catch {}
-    await delay(350);
+    await delay(250);
   }
   return false;
 }
 
-function startServer(dir) {
-  return new Promise(async (resolve, reject) => {
-    const entry = path.join(dir, 'server.js');
-    if (!fs.existsSync(entry)) return reject(new Error('No existe server.js en la versión activa'));
-    const proc = spawn(process.execPath, [entry], {
-      cwd: dir,
-      env: process.env,
-      stdio: 'inherit'
-    });
-    const record = { proc, intentional: false };
-    managedChild = record;
-
-    proc.once('error', error => {
+async function startServer(dir, { activate = true, expectedVersion = null } = {}) {
+  const entry = path.join(dir, 'server.js');
+  if (!fs.existsSync(entry)) throw new Error('No existe server.js en la versión activa');
+  const port = await freeLocalPort();
+  const proc = spawn(process.execPath, [entry], {
+    cwd: dir,
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', ZORVYN_INTERNAL_BACKEND: 'true' },
+    stdio: 'inherit'
+  });
+  const record = { proc, intentional: false, port, dir };
+  proc.once('error', error => {
+    record.startError = error;
+    if (activeBackend === record) {
+      activeBackend = null;
       if (managedChild === record) managedChild = null;
-      reject(error);
-    });
-    proc.once('exit', (code, signal) => {
+      if (!shuttingDown) scheduleRestart();
+    }
+  });
+  proc.once('exit', (code, signal) => {
+    if (activeBackend === record) {
+      activeBackend = null;
       if (managedChild === record) managedChild = null;
       if (!record.intentional && !shuttingDown) {
-        warn(`El servidor terminó (código ${code ?? 'n/a'}, señal ${signal ?? 'n/a'}); se intentará reiniciar`);
+        warn(`El servidor terminó (código ${code ?? 'n/a'}, señal ${signal ?? 'n/a'}); se intentará recuperar detrás del proxy`);
         scheduleRestart();
       }
-    });
-
-    const healthy = await waitForHealth(proc, HEALTH_TIMEOUT_MS);
-    if (!healthy) {
-      record.intentional = true;
-      try { proc.kill('SIGTERM'); } catch {}
-      await delay(500);
-      if (proc.exitCode === null && proc.signalCode === null) {
-        try { proc.kill('SIGKILL'); } catch {}
-      }
-      if (managedChild === record) managedChild = null;
-      reject(new Error('Zorvyn no respondió correctamente en /health'));
-      return;
     }
-    resolve(record);
   });
-}
 
-async function stopServer() {
-  const record = managedChild;
+  const healthy = await waitForHealth(proc, HEALTH_TIMEOUT_MS, port, expectedVersion);
+  if (!healthy) {
+    record.intentional = true;
+    try { proc.kill('SIGTERM'); } catch {}
+    await delay(500);
+    if (proc.exitCode === null && proc.signalCode === null) {
+      try { proc.kill('SIGKILL'); } catch {}
+    }
+    throw record.startError || new Error('Zorvyn no respondió correctamente en /health');
+  }
+  if (activate) activateBackend(record);
+  return record;
+}
+async function stopRecord(record, timeoutMs = 120000) {
   if (!record) return;
   record.intentional = true;
-  managedChild = null;
+  if (activeBackend === record) activeBackend = null;
+  if (managedChild === record) managedChild = null;
   const proc = record.proc;
   if (proc.exitCode !== null || proc.signalCode !== null) return;
   await new Promise(resolve => {
-    const timer = setTimeout(resolve, 10000);
+    const timer = setTimeout(resolve, timeoutMs);
     proc.once('exit', () => { clearTimeout(timer); resolve(); });
     try { proc.kill('SIGTERM'); } catch { clearTimeout(timer); resolve(); }
   });
   if (proc.exitCode === null && proc.signalCode === null) {
     try { proc.kill('SIGKILL'); } catch {}
   }
+}
+
+async function stopServer() {
+  const record = managedChild;
+  await stopRecord(record);
 }
 
 function scheduleRestart() {
@@ -526,51 +641,44 @@ function scheduleRestart() {
 async function checkForUpdates() {
   if (checkingUpdate || shuttingDown) return;
   checkingUpdate = true;
-  let stagingDir = null;
-  let transaction = null;
+  let candidateDir = null;
+  let candidateRecord = null;
   try {
     const manifest = await fetchManifest();
     const currentVersion = readVersionFromDir(activeDir);
     if (!currentVersion) throw new Error('No se pudo identificar la versión instalada');
     if (compareVersions(manifest.version, currentVersion) <= 0) return;
 
-    log('Nueva versión detectada: ' + currentVersion + ' → ' + manifest.version + '; se actualizará la misma carpeta');
-    stagingDir = await installRelease(manifest, activeDir);
+    log(`Nueva versión detectada: ${currentVersion} → ${manifest.version}; se prepara en paralelo sin detener la web`);
+    candidateDir = await installRelease(manifest);
     const oldDir = activeDir;
     const oldVersion = currentVersion;
+    const oldRecord = managedChild;
 
-    await stopServer();
+    // La versión anterior sigue recibiendo tráfico mientras se inicia y verifica la nueva.
+    candidateRecord = await startServer(candidateDir, { activate: false, expectedVersion: manifest.version });
+    activateBackend(candidateRecord);
+    activeDir = candidateDir;
     try {
-      transaction = applyStagedRelease(stagingDir, oldDir);
-      copyRootEnv(oldDir);
-      const newChild = await startServer(oldDir);
-      activeDir = oldDir;
-      writeState(oldDir, manifest.version);
-      commitStagedRelease(transaction);
-      transaction = null;
-      log('Actualización aplicada en la misma carpeta: ' + oldVersion + ' → ' + manifest.version + '; configuración preservada');
-      return newChild;
+      writeState(candidateDir, manifest.version);
+      updateRootBootstrap(candidateDir);
     } catch (error) {
-      warn('La versión nueva no pasó el control de salud; se restaurarán los archivos anteriores');
-      await stopServer();
-      if (transaction) {
-        rollbackStagedRelease(transaction, oldDir);
-        transaction = null;
-      }
+      activateBackend(oldRecord);
       activeDir = oldDir;
-      try {
-        await startServer(oldDir);
-        log('Rollback completado; continúa ' + oldVersion);
-      } catch {
-        warn('No se pudo recuperar automáticamente el servidor anterior');
-      }
+      writeState(oldDir, oldVersion);
+      await stopRecord(candidateRecord);
+      candidateRecord = null;
       throw error;
     }
+
+    log(`Cambio de versión completado: ${oldVersion} → ${manifest.version}; la web nunca dejó de escuchar`);
+    candidateDir = null; // La versión activa se conserva para el próximo arranque/rollback.
+    await stopRecord(oldRecord);
   } catch (error) {
-    warn('No se pudo actualizar: ' + error.message);
+    if (candidateRecord && activeBackend !== candidateRecord) await stopRecord(candidateRecord);
+    if (candidateDir && activeDir !== candidateDir) fs.rmSync(candidateDir, { recursive: true, force: true });
+    warn('No se pudo actualizar; la versión que estaba activa sigue atendiendo: ' + error.message);
   } finally {
-    if (transaction) warn('La copia de rollback se conserva en ' + transaction.backupDir);
-    if (stagingDir) fs.rmSync(stagingDir, { recursive: true, force: true });
     checkingUpdate = false;
   }
 }
@@ -578,8 +686,10 @@ async function checkForUpdates() {
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
-  log(`Recibida señal ${signal}; cerrando el servidor`);
+  log(`Recibida señal ${signal}; cerrando ordenadamente`);
   if (restartTimer) clearTimeout(restartTimer);
+  // Deja de aceptar conexiones nuevas y da tiempo a terminar las solicitudes activas.
+  await closeProxy();
   await stopServer();
   process.exit(0);
 }
@@ -610,8 +720,11 @@ async function main() {
 
   const activeVersion = readVersionFromDir(activeDir);
   if (!activeVersion) throw new Error('No se pudo detectar la versión local de Zorvyn');
-  await startServer(activeDir);
-  log(`Supervisor activo | versión ${activeVersion} | revisión GitHub cada ${Math.round(UPDATE_INTERVAL_MS / 60000)} min`);
+  // El puerto público queda fijo en este proceso; las versiones corren en puertos
+  // privados distintos y se intercambian sin cerrar el listener público.
+  await startProxy();
+  await startServer(activeDir, { activate: true, expectedVersion: activeVersion });
+  log(`Supervisor activo | versión ${activeVersion} | proxy permanente | revisión GitHub cada ${Math.round(UPDATE_INTERVAL_MS / 60000)} min`);
 
   const poll = async () => {
     if (shuttingDown) return;
@@ -642,5 +755,7 @@ module.exports = {
   ensureRootEnv,
   applyStagedRelease,
   rollbackStagedRelease,
-  commitStagedRelease
+  commitStagedRelease,
+  createProxyServer,
+  removeHopByHopHeaders
 };
