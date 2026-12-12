@@ -1,4 +1,4 @@
-ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.8)
+ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.9)
 
 MIGRACIÓN ÚNICA:
 1. Descargá https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/index.js
@@ -17,15 +17,21 @@ DESPUÉS:
 No publiques .env ni API_KEY. Requisitos: Node.js 22+ y tar.
 Repositorio: https://github.com/bot-seguridad/zorvyn-api
 
-INDICE PUBLICO DE ENDPOINTS (v1.8.8):
-- https://www.zorvyn.duckdns.org/ devuelve todos los endpoints registrados en JSON con sangria.
-- https://www.zorvyn.duckdns.org/api es un alias del indice.
-- El indice se genera desde routes.json; los endpoints nuevos aparecen automaticamente al publicarse la siguiente actualizacion y reiniciarse la API.
-- La documentacion web interactiva sigue en https://www.zorvyn.duckdns.org/docs.
-- Cada entrada informa metodo, categoria, parametros, ejemplo y si fue verificada.
-- Las rutas dinamicas no registradas en routes.json no se pueden enumerar.
+WEB Y CATALOGO AUTOMATICO (v1.8.9):
+- https://www.zorvyn.duckdns.org/ conserva la web con buscador, categorias y tarjetas.
+- Las tarjetas se cargan desde /catalog y se generan automaticamente con routes.json.
+- Cuando se agrega una ruta a routes.json y se publica la version, aparece en la web sin editar HTML.
+- El indice JSON queda en /api y /endpoints.json.
+- La documentacion web tambien esta disponible en /docs.
 
-BUSQUEDA DE YOUTUBE (v1.8.8):
+ACTUALIZACIONES SIN CORTE:
+- El index.js mantiene abierto el puerto publico mediante un proxy permanente.
+- La version nueva arranca en un puerto privado mientras la anterior sigue atendiendo.
+- Cuando /health confirma que la nueva version esta lista, el proxy cambia el trafico y retira la anterior ordenadamente.
+- Si la nueva version falla, la anterior sigue funcionando.
+- La primera activacion requiere una reinicializacion del panel para cargar el nuevo supervisor. En reinicios completos del alojamiento puede haber una interrupcion breve de arranque.
+
+BUSQUEDA DE YOUTUBE (v1.8.9):
 - /api/yts?q=komang
 - Busca videos por texto y devuelve titulo, URL, miniatura, duracion, visitas y autor.
 - Devuelve los datos de los videos encontrados (titulo, URL, miniatura, duracion, visitas y autor).
