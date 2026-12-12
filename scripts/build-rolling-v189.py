@@ -59,7 +59,7 @@ def main():
     require("function createProxyServer(getBackend)" in bootstrap, "Falta el proxy permanente")
     require("candidateRecord = await startServer(candidateDir" in bootstrap, "La actualización debe iniciar una versión candidata")
     require("activateBackend(candidateRecord)" in bootstrap, "La actualización debe cambiar al backend sano")
-    require("La versión que estaba activa sigue atendiendo" in bootstrap, "Debe conservar la versión anterior si falla la actualización")
+    require("la versión que estaba activa sigue atendiendo" in bootstrap, "Debe conservar la versión anterior si falla la actualización")
     require("assert.match(indexText, /\\n  \"status\"/)" in catalog_test, "Falta probar la impresión JSON con sangría")
     require("indexJson.total_endpoints,Object.keys(routes).length" in catalog_test, "El índice debe enumerar automáticamente todas las rutas")
     require(all("neoxr" not in str(route.get("description", "")).lower() and "wildan" not in str(route.get("description", "")).lower() for route in routes.values()), "Hay nombres internos en las descripciones públicas")
