@@ -21,12 +21,13 @@ test('64 endpoints declarados con categorías, parámetros y un solo probado en 
   assert.equal(routes['spotify-search'].path, '/spotify-search');
   assert.equal(routes.yts.path, '/yts');
   assert.ok(routes.yts.params.some(p => p.name === 'q'));
-  assert.equal(routes.yts.handler, 'neoxr-yts');
+  assert.equal(routes.yts.handler, 'youtube-search');
   assert.ok(routes['spotify-search'].params.some(p => p.name === 'q'));
   assert.ok(routes.igstory.params.some(p => p.name === 'username'));
   assert.ok(Object.values(routes).filter(v => v.verified).length === 1);
   assert.equal(routes.tiktok.verified, true);
   for (const route of Object.values(routes)) {
+    assert.doesNotMatch(route.description || '', /neoxr|wildan/i);
     assert.ok(route.path.startsWith('/'));
     assert.deepEqual(route.methods, ['GET']);
     assert.ok(route.params.every(p => p.name && typeof p.required === 'boolean'));
@@ -87,7 +88,7 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     assert.ok(json.routes.some(r=>r.endpoint==='/api/yts' && r.params.some(p=>p.name==='q')));
     assert.ok(json.routes.some(r=>r.endpoint==='/api/igstory' && r.params.some(p=>p.name==='username')));
     assert.ok(!JSON.stringify(json).includes('CONTRASENA_DE_PRUEBA'));
-    assert.ok(!JSON.stringify(json).includes('neoxr'));
+    assert.doesNotMatch(JSON.stringify(json), /neoxr|wildan/i);
     const spec=await (await fetch(base+'/openapi.json')).json();
     assert.equal(spec.openapi, '3.0.3');
     assert.equal(Object.keys(spec.paths).length,64);
@@ -95,7 +96,7 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     assert.ok(spec.paths['/api/spotify'].get.parameters.some(p=>p.name==='url'));
     assert.ok(spec.paths['/api/spotify-search'].get.parameters.some(p=>p.name==='q'));
     assert.ok(spec.paths['/api/yts'].get.parameters.some(p=>p.name==='q'));
-    assert.ok(!JSON.stringify(spec).includes('neoxr'));
+    assert.doesNotMatch(JSON.stringify(spec), /neoxr|wildan/i);
     assert.ok(!JSON.stringify(spec).includes('CONTRASENA_DE_PRUEBA'));
     const html=await (await fetch(base+'/')).text();
     assert.ok(html.includes('filter-search'));
