@@ -17,6 +17,13 @@ DESPUÉS:
 No publiques .env ni API_KEY. Requisitos: Node.js 22+ y tar.
 Repositorio: https://github.com/bot-seguridad/zorvyn-api
 
+BUSQUEDA DE YOUTUBE MEDIANTE NEOXR (v1.8.6):
+- /api/yts?q=komang
+- Usa https://api.neoxr.eu/api/yts y la API_KEY privada del .env.
+- Devuelve los datos de los videos encontrados (titulo, URL, miniatura, duracion, visitas y autor).
+- No se envia la API_KEY del cliente ni se publica en GitHub.
+- Para desactivarlo: NEOXR_YTS_ENABLED=false en .env.
+
 SPOTIFY MEDIANTE NEOXR:
 - /api/spotify?url=SPOTIFY_URL
 - /api/spotify-search?q=Daft+Punk
