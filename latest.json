@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.8",
+  "version": "1.8.9",
   "channel": "stable",
-  "releasedAt": "2026-12-12T08:21:26Z",
+  "releasedAt": "2026-12-12T15:21:37Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.8.tar.gz",
-  "sha256": "9ee7b585a0044053db195941dd8e9587025c191e782a261fe184e31d530260d4",
-  "notes": "Zorvyn API v1.8.8: la raíz y /api muestran un índice JSON con sangría generado automáticamente desde routes.json. Los endpoints nuevos aparecen en el índice tras actualizar y reiniciar. La documentación web interactiva permanece en /docs; se preservan .env y archivos locales."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.9.tar.gz",
+  "sha256": "2b44333f75f0bb2afec1e6893e7763728465ba1962b8c21d9ea9afbf099e71dc",
+  "notes": "Zorvyn API v1.8.9: restaura la web original en /, carga las tarjetas automáticamente desde /catalog y mantiene el índice JSON en /api y /endpoints.json. El supervisor usa un proxy permanente y despliegues blue-green: inicia y verifica la versión nueva antes de cambiar el tráfico, conserva la versión anterior si falla y drena solicitudes antes de retirarla."
 }
