@@ -122,7 +122,7 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     const homepage = await homeResponse.text();
     assert.match(homepage, /Zorvyn API/);
     assert.match(homepage, /filter-search/);
-    assert.match(homepage, /wa\\.me\/5491123456789/);
+    assert.match(homepage, /wa\.me\/5491123456789/);
     assert.doesNotMatch(homepage, /NeoXR|Hikari|SECRETO_UNICO/i);
     const indexResponse = await fetch(base + '/api');
     assert.equal(indexResponse.status, 200);
