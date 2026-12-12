@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 ROOT = Path.cwd()
-VERSION = "1.8.9"  # original homepage + rolling backend updates
+VERSION = "1.8.9"  # original homepage + rolling backend updates; tested build
 OWNER = "bot-seguridad"
 REPO = "zorvyn-api"
 RUNTIME_FILES = [
