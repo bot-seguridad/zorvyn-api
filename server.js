@@ -158,7 +158,8 @@ function cors(res) {
 }
 function sanitizePublicValue(value) {
   if (typeof value === 'string') {
-    return value.replace(/@neoxr\.js(?:\s*[–—-]\s*Wildan Izzudin)?|NeoXR|Wildan Izzudin/gi, conf.brand);
+    if (/^https?:\/\//i.test(value)) return value;
+    return value.replace(/@neoxr\.js(?:\s*[–—-]\s*Wildan Izzudin)?|(?<![a-z0-9.-])NeoXR(?![a-z0-9.-])|Wildan Izzudin/gi, conf.brand);
   }
   if (Array.isArray(value)) return value.map(sanitizePublicValue);
   if (value && typeof value === 'object') {
