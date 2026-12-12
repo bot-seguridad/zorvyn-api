@@ -158,7 +158,7 @@ function cors(res) {
 }
 function sanitizePublicValue(value) {
   if (typeof value === 'string') {
-    return value.replace(/@neoxr\\.js(?:\\s*[–—-]\\s*Wildan Izzudin)?|NeoXR|Wildan Izzudin/gi, conf.brand);
+    return value.replace(/@neoxr\.js(?:\s*[–—-]\s*Wildan Izzudin)?|NeoXR|Wildan Izzudin/gi, conf.brand);
   }
   if (Array.isArray(value)) return value.map(sanitizePublicValue);
   if (value && typeof value === 'object') {
