@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.6",
+  "version": "1.8.7",
   "channel": "stable",
-  "releasedAt": "2026-12-12T07:20:31Z",
+  "releasedAt": "2026-12-12T07:37:56Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.6.tar.gz",
-  "sha256": "ae8b212401c35def5e8319847fcbdf220c0aaf4a904994b035d8b348ec925949",
-  "notes": "Zorvyn API v1.8.6: agrega GET /api/yts?q=texto mediante NeoXR YTS. Usa API_KEY privada del .env, conserva los resultados y no publica la clave. Mantiene /api/remini sin timeout local y actualiza la misma instalación preservando .env."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.7.tar.gz",
+  "sha256": "2e6040ccd6cf0600ab549a2118d81f85432b523d259429f9baf69d8d6da87a7e",
+  "notes": "Zorvyn API v1.8.7: oculta marcas y metadatos del servicio interno en catálogo, OpenAPI y respuestas públicas. Mantiene las rutas de YouTube y búsqueda, usa API_KEY privada del .env y actualiza la misma instalación preservando .env."
 }
