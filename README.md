@@ -1,6 +1,6 @@
 # Zorvyn API
 
-Versión de la API: **1.8.5**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
+Versión de la API: **1.8.6**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
 
 ## Migración del actualizador (una sola vez)
 
@@ -27,6 +27,16 @@ El `index.js` de la raíz también se actualiza para que el mecanismo siga vigen
 La ruta `/api/remini` no tiene un timeout local de Zorvyn: mantiene la solicitud abierta hasta que NeoXR responda o el cliente cierre la conexión. Si el cliente se desconecta, Zorvyn cancela la solicitud al proveedor y libera recursos.
 
 Los demás endpoints conservan `UPSTREAM_TIMEOUT_MS=25000` (25 segundos). Esta configuración no puede eliminar los límites que impongan NeoXR, el alojamiento, un proxy inverso o el navegador del usuario.
+
+## Búsqueda de YouTube mediante NeoXR
+
+- `GET /api/yts?q=TEXTO` busca videos de YouTube por texto usando `https://api.neoxr.eu/api/yts`.
+- La respuesta conserva los datos de cada video: ID, título, descripción, URL, miniatura, duración, visitas y autor.
+- Zorvyn agrega la `API_KEY` privada del archivo `.env` en la consulta servidor-a-servidor. No se acepta una clave enviada por el cliente ni se publica en GitHub.
+- Se puede desactivar con `NEOXR_YTS_ENABLED=false`; por defecto está habilitado.
+- Ejemplo: `/api/yts?q=komang`.
+
+La ruta se publica como no verificada hasta comprobar una respuesta real desde la instalación.
 
 ## Spotify mediante NeoXR
 
