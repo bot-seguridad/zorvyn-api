@@ -1,11 +1,11 @@
-name: Build and publish Zorvyn API v1.8.8
+name: Build and publish Zorvyn API v1.8.9
 
 on:
   push:
     branches:
       - main
     paths:
-      - scripts/build-catalog-v188.py
+      - scripts/build-rolling-v189.py
 
 permissions:
   contents: write
@@ -23,11 +23,11 @@ jobs:
         with:
           node-version: '22'
       - name: Build release and run tests
-        run: python3 scripts/build-catalog-v188.py
+        run: python3 scripts/build-rolling-v189.py
       - name: Commit release files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add latest.json releases/ Zorvyn-API-GitHub-v1.8.8.zip
-          git commit -m "release: publish Zorvyn API v1.8.8 with live JSON endpoint index"
+          git add latest.json releases/ Zorvyn-API-GitHub-v1.8.9.zip
+          git commit -m "release: publish Zorvyn API v1.8.9 with zero-downtime rolling updates"
           git push origin HEAD:main
