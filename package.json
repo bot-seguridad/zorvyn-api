@@ -1,6 +1,6 @@
 {
   "name": "zorvyn-api",
-  "version": "1.8.5",
+  "version": "1.8.6",
   "private": true,
   "description": "API pública liviana con catálogo, interfaz web, gateway NeoXR y actualizaciones automáticas",
   "main": "index.js",
