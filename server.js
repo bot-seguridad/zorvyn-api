@@ -126,14 +126,14 @@ let active = 0;
 function clientIp(req) {
   const remote = String(req.socket.remoteAddress || '');
   const internalProxy = remote === '127.0.0.1' || remote === '::1' || remote.startsWith('::ffff:127.');
-  if (internalProxy) {
-    const forwarded = req.headers['x-zorvyn-client-ip'];
-    if (typeof forwarded === 'string' && forwarded.length > 0 && forwarded.length < 80) return forwarded;
-  }
   if (conf.trustProxy === 'cloudflare') {
     // Solo activar si firewall/proxy impide conexiones directas y reemplaza este header.
     const ip = req.headers['cf-connecting-ip'];
     if (typeof ip === 'string' && ip.length < 80) return ip;
+  }
+  if (internalProxy) {
+    const forwarded = req.headers['x-zorvyn-client-ip'];
+    if (typeof forwarded === 'string' && forwarded.length > 0 && forwarded.length < 80) return forwarded;
   }
   return remote || 'unknown';
 }
