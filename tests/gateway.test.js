@@ -35,8 +35,23 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     const u = new URL(req.url, 'http://localhost');
     seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), image: u.searchParams.get('image'), q: u.searchParams.get('q'), method: req.method };
     if (u.pathname.endsWith('/yts')) {
+      if (u.searchParams.get('q') === 'explode') {
+        res.setHeader('Content-Type', 'text/plain');
+        res.end('NeoXR private provider error');
+        return;
+      }
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ creator: '@neoxr.js', status: true, data: [{ type: 'video', videoId: 'fKRtnMYMW08', url: 'https://youtube.com/watch?v=fKRtnMYMW08', title: 'KOMANG - RAIM LAODE LYRIC OFFICIAL', description: 'Test video', image: 'https://i.ytimg.com/vi/fKRtnMYMW08/hq720.jpg', thumbnail: 'https://i.ytimg.com/vi/fKRtnMYMW08/hq720.jpg', seconds: 239, timestamp: '3:59', duration: { seconds: 239, timestamp: '3:59' }, ago: '3y ago', views: 238930087, author: { name: 'Raim Laode', url: 'https://youtube.com/channel/UC6CRezCe1QhJfNpdTOXx5Sg' } }] }));
+      return;
+    }
+    if (u.pathname.endsWith('/youtube')) {
+      if ((u.searchParams.get('url') || '').includes('explode')) {
+        res.setHeader('Content-Type', 'text/plain');
+        res.end('NeoXR private provider error');
+        return;
+      }
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ creator: '@neoxr.js – Wildan Izzudin', status: true, data: { url: 'https://media.example/converted.mp4' } }));
       return;
     }
     if (u.pathname.endsWith('/remini')) {
@@ -76,6 +91,7 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   fs.mkdirSync(path.join(scratch, 'lib'));
   fs.mkdirSync(path.join(scratch, 'providers'));
   fs.copyFileSync(path.join(__dirname, '..', 'providers', 'neoxr-yts.mjs'), path.join(scratch, 'providers', 'neoxr-yts.mjs'));
+  fs.copyFileSync(path.join(__dirname, '..', 'providers', 'neoxr-youtube.mjs'), path.join(scratch, 'providers', 'neoxr-youtube.mjs'));
   fs.copyFileSync(path.join(__dirname,'..','lib','temporary-streams.js'),path.join(scratch,'lib','temporary-streams.js'));
   for (const file of ['index.html', 'style.css', 'app.js']) {
     fs.copyFileSync(path.join(__dirname, '..', 'public', file), path.join(scratch, 'public', file));
@@ -85,12 +101,13 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     tiktok: { path: '/tiktok', methods: ['GET'], description: 'Test binary' },
     post: { path: '/post', methods: ['POST'], description: 'Test POST' },
     remini: { path: '/remini', methods: ['GET'], description: 'Test Remini timeout' },
-    yts: { path: '/yts', methods: ['GET'], description: 'Test YouTube search', handler: 'neoxr-yts', params: [{ name: 'q', required: true, example: 'komang' }] },
+    yts: { path: '/yts', methods: ['GET'], description: 'Buscar videos de YouTube por texto', handler: 'youtube-search', params: [{ name: 'q', required: true, example: 'komang' }] },
+    youtube: { path: '/youtube', methods: ['GET'], description: 'Convertir enlaces de YouTube a MP3 o MP4', handler: 'youtube-download', params: [{ name: 'url', required: true, example: 'https://youtu.be/fKRtnMYMW08' }, { name: 'type', required: true, example: 'video' }, { name: 'quality', required: true, example: '720p' }] },
   }));
   const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: scratch,
-    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '30', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', TRUST_PROXY: 'none' },
+    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), UPSTREAM_URL: `http://127.0.0.1:${upstreamPort}/api`, YOUTUBE_DOWNLOAD_ENDPOINT: `http://127.0.0.1:${upstreamPort}/api/youtube`, API_KEY: 'SECRETO_UNICO', BRAND_NAME: 'Zorvyn API', WHATSAPP_NUMBER: '5491123456789', RATE_LIMIT: '30', RATE_WINDOW_MS: '60000', MAX_CONCURRENT: '2', UPSTREAM_TIMEOUT_MS: '1000', TRUST_PROXY: 'none' },
     stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
@@ -110,10 +127,28 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal((await fetch(base + '/app.js')).status, 200);
     assert.equal((await fetch(base + '/docs')).status, 200);
     const docs = await (await fetch(base + '/catalog')).json();
-    assert.equal(docs.routes.length, 5);
+    assert.equal(docs.routes.length, 6);
     assert.equal(docs.dynamic.enabled, true);
     assert.deepEqual(docs.dynamic.methods, ['GET']);
     assert.equal(JSON.stringify(docs).includes('SECRETO_UNICO'), false);
+    assert.doesNotMatch(JSON.stringify(docs), /neoxr|wildan/i);
+    const youtubeResponse = await fetch(base + '/api/youtube?url=' + encodeURIComponent('https://youtu.be/fKRtnMYMW08') + '&type=video&quality=720p');
+    assert.equal(youtubeResponse.status, 200);
+    const youtube = await youtubeResponse.json();
+    assert.equal(youtube.status, true);
+    assert.equal(youtube.service, 'Zorvyn API');
+    assert.equal(youtube.data.url, 'https://media.example/converted.mp4');
+    assert.equal(Object.hasOwn(youtube, 'creator'), false);
+    assert.doesNotMatch(JSON.stringify(youtube), /neoxr|wildan/i);
+    assert.equal(seen.pathname, '/api/youtube');
+    assert.equal(seen.key, 'SECRETO_UNICO');
+
+    const youtubeFailure = await fetch(base + '/api/youtube?url=' + encodeURIComponent('https://example.com/explode') + '&type=video&quality=720p');
+    assert.equal(youtubeFailure.status, 502);
+    const youtubeFailureBody = await youtubeFailure.json();
+    assert.equal(youtubeFailureBody.message, 'No se pudo completar la conversión de YouTube');
+    assert.doesNotMatch(JSON.stringify(youtubeFailureBody), /neoxr|wildan/i);
+
     const ytsMissingQuery = await fetch(base + '/api/yts');
     assert.equal(ytsMissingQuery.status, 400);
         const ytsResponse = await fetch(base + '/api/yts?q=komang&apikey=INJECTADA');
@@ -129,6 +164,13 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(seen.q, 'komang');
     assert.equal(seen.key, 'SECRETO_UNICO');
     assert.equal(JSON.stringify(yts).includes('SECRETO_UNICO'), false);
+    assert.doesNotMatch(JSON.stringify(yts), /neoxr|wildan/i);
+
+    const ytsFailure = await fetch(base + '/api/yts?q=explode');
+    assert.equal(ytsFailure.status, 502);
+    const ytsFailureBody = await ytsFailure.json();
+    assert.equal(ytsFailureBody.message, 'No se pudo completar la búsqueda de YouTube');
+    assert.doesNotMatch(JSON.stringify(ytsFailureBody), /neoxr|wildan/i);
 
     const newlySupported = await fetch(base + '/api/new-feature?url=https%3A%2F%2Fexample.com%2Ftest');
     assert.equal(newlySupported.status, 200);
