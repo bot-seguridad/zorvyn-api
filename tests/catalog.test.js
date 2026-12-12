@@ -100,7 +100,7 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     assert.ok(!JSON.stringify(spec).includes('CONTRASENA_DE_PRUEBA'));
     const homeResponse=await fetch(base+'/');
     assert.equal(homeResponse.status,200);
-    assert.match(homeResponse.headers.get('content-type'), /text\\/html/);
+    assert.match(homeResponse.headers.get('content-type'), /text\/html/);
     const html=await homeResponse.text();
     assert.ok(html.includes('filter-search'));
     assert.ok(html.includes('hero-search-form'));
@@ -111,10 +111,10 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
 
     const indexResponse=await fetch(base+'/api');
     assert.equal(indexResponse.status,200);
-    assert.match(indexResponse.headers.get('content-type'), /application\\/json/);
+    assert.match(indexResponse.headers.get('content-type'), /application\/json/);
     const indexText=await indexResponse.text();
     const indexJson=JSON.parse(indexText);
-    assert.match(indexText, /\\n  "status"/);
+    assert.match(indexText, /\n  "status"/);
     assert.equal(indexJson.total_endpoints,Object.keys(routes).length);
     assert.equal(indexJson.endpoints.length,Object.keys(routes).length);
     assert.ok(indexJson.endpoints.some(r=>r.endpoint==='/api/yts' && r.params.some(p=>p.name==='q')));
