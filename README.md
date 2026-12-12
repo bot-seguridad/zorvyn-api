@@ -11,19 +11,9 @@ Versión de la API: **1.8.9**. La web conserva su diseño original y las actuali
 - `GET /docs` es un alias de la página web; `GET /openapi.json` entrega la especificación OpenAPI.
 - Las rutas dinámicas que no estén registradas en `routes.json` no se pueden enumerar como tarjetas.
 
-## Migración del actualizador (una sola vez)
+## Activación inicial
 
-La versión anterior instalaba cada release en una carpeta distinta y solo copiaba `.env` desde la raíz. Si la clave estaba guardada dentro de `.zorvyn/releases/1.8.1/`, no llegaba a la carpeta de la versión siguiente.
-
-Para activar el actualizador corregido, reemplazá una sola vez el `index.js` de la raíz del servidor por el de este repositorio y reiniciá el panel:
-
-https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/index.js
-
-Al arrancar, el nuevo `index.js`:
-- busca `.env` en la carpeta activa y en las releases anteriores;
-- si no hay `.env` en la raíz, lo recupera y lo guarda allí con permisos privados;
-- copia esa configuración a la instalación activa;
-- conserva la ruta de instalación que ya estaba en `.zorvyn/state.json`.
+La primera instalación de la versión 1.8.9 actualiza también el `index.js` de arranque en la raíz. Si el supervisor que está ejecutándose todavía es anterior a 1.8.9, necesita una única reinicialización del panel para cargar el nuevo proxy permanente. No borres ni reemplaces `.env`; el actualizador lo conserva y lo copia a la versión activa.
 
 ## Actualizaciones sin corte
 
