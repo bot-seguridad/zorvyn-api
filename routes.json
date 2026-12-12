@@ -167,7 +167,7 @@
       "GET"
     ],
     "category": "Descargas",
-    "description": "YouTube MP3/MP4 mediante NeoXR; elegir type=audio|video y quality",
+    "description": "Convertir enlaces de YouTube a MP3 o MP4; elegir type=audio|video y quality",
     "params": [
       {
         "name": "url",
@@ -188,7 +188,7 @@
     "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&type=video&quality=720p",
     "verified": false,
     "evidence": "bot",
-    "handler": "neoxr-youtube"
+    "handler": "youtube-download"
   },
   "yt-playlist": {
     "path": "/yt-playlist",
@@ -250,7 +250,7 @@
       "GET"
     ],
     "category": "Búsquedas",
-    "description": "Buscar videos de YouTube por texto mediante NeoXR YTS",
+    "description": "Buscar videos de YouTube por texto",
     "params": [
       {
         "name": "q",
@@ -260,7 +260,7 @@
     ],
     "example": "?q=komang",
     "verified": false,
-    "handler": "neoxr-yts"
+    "handler": "youtube-search"
   },
   "mediafire": {
     "path": "/mediafire",
@@ -1082,7 +1082,7 @@
       "GET"
     ],
     "category": "Descargas",
-    "description": "YouTube MP3 mediante NeoXR API",
+    "description": "Convertir enlaces de YouTube a audio MP3",
     "params": [
       {
         "name": "url",
@@ -1097,7 +1097,7 @@
     ],
     "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&quality=128kbps",
     "verified": false,
-    "handler": "neoxr-youtube",
+    "handler": "youtube-download",
     "youtubeType": "audio"
   },
   "youtube-video": {
@@ -1106,7 +1106,7 @@
       "GET"
     ],
     "category": "Descargas",
-    "description": "YouTube MP4 mediante NeoXR API",
+    "description": "Convertir enlaces de YouTube a video MP4",
     "params": [
       {
         "name": "url",
@@ -1121,7 +1121,7 @@
     ],
     "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&quality=720p",
     "verified": false,
-    "handler": "neoxr-youtube",
+    "handler": "youtube-download",
     "youtubeType": "video"
   },
   "youtube-cnv": {
@@ -1130,7 +1130,7 @@
       "GET"
     ],
     "category": "Descargas",
-    "description": "YouTube audio o video mediante NeoXR; format=mp3|mp4",
+    "description": "Convertir enlaces de YouTube a audio o video; format=mp3|mp4",
     "params": [
       {
         "name": "url",
@@ -1150,7 +1150,7 @@
     ],
     "example": "?url=https%3A%2F%2Fyoutu.be%2FRuqxB8K1sSE&format=mp4&quality=720p",
     "verified": false,
-    "handler": "neoxr-youtube"
+    "handler": "youtube-download"
   },
   "spotify": {
     "path": "/spotify",
