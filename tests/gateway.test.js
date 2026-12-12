@@ -143,7 +143,7 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(seen.pathname, '/api/youtube');
     assert.equal(seen.key, 'SECRETO_UNICO');
 
-    const youtubeFailure = await fetch(base + '/api/youtube?url=' + encodeURIComponent('https://example.com/explode') + '&type=video&quality=720p');
+    const youtubeFailure = await fetch(base + '/api/youtube?url=' + encodeURIComponent('https://youtube.com/watch?v=explode1234') + '&type=video&quality=720p');
     assert.equal(youtubeFailure.status, 502);
     const youtubeFailureBody = await youtubeFailure.json();
     assert.equal(youtubeFailureBody.message, 'No se pudo completar la conversión de YouTube');
