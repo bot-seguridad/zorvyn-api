@@ -244,6 +244,24 @@
     "verified": false,
     "evidence": "bot"
   },
+  "yts": {
+    "path": "/yts",
+    "methods": [
+      "GET"
+    ],
+    "category": "Búsquedas",
+    "description": "Buscar videos de YouTube por texto mediante NeoXR YTS",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "komang"
+      }
+    ],
+    "example": "?q=komang",
+    "verified": false,
+    "handler": "neoxr-yts"
+  },
   "mediafire": {
     "path": "/mediafire",
     "methods": [
