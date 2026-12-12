@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.6';
+const VERSION = '1.8.7';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -48,9 +48,9 @@ const conf = {
   trustProxy: String(process.env.TRUST_PROXY || 'none').toLowerCase(),
   dynamicRoutes: boolEnv('DYNAMIC_ROUTES', true),
   dynamicPost: boolEnv('DYNAMIC_POST', false),
-  neoxrYoutubeEnabled: boolEnv('NEOXR_YOUTUBE_ENABLED', true),
-  neoxrYtsEnabled: boolEnv('NEOXR_YTS_ENABLED', true),
-  neoxrYoutubeEndpoint: String(process.env.NEOXR_YOUTUBE_ENDPOINT || 'https://api.neoxr.eu/api/youtube').trim(),
+  neoxrYoutubeEnabled: boolEnv('YOUTUBE_DOWNLOAD_ENABLED', boolEnv('NEOXR_YOUTUBE_ENABLED', true)),
+  neoxrYtsEnabled: boolEnv('YOUTUBE_SEARCH_ENABLED', boolEnv('NEOXR_YTS_ENABLED', true)),
+  neoxrYoutubeEndpoint: String(process.env.YOUTUBE_DOWNLOAD_ENDPOINT || process.env.NEOXR_YOUTUBE_ENDPOINT || 'https://api.neoxr.eu/api/youtube').trim(),
   streamEnabled: boolEnv('STREAM_ENABLED', true),
   streamTtl: numEnv('STREAM_TOKEN_TTL_SECONDS', 300, 30, 3600),
   streamMaxEntries: numEnv('STREAM_MAX_TOKENS', 1000, 1, 100000),
@@ -73,7 +73,7 @@ if (!['none', 'cloudflare'].includes(conf.trustProxy)) throw new Error('TRUST_PR
 if (!['quiet', 'errors', 'all', 'debug'].includes(conf.logLevel)) throw new Error('LOG_LEVEL: quiet, errors, all o debug');
 const neoxrYoutubeUrl = new URL(conf.neoxrYoutubeEndpoint);
 const neoxrTestLoopback = process.env.NODE_ENV === 'test' && ['127.0.0.1', 'localhost'].includes(neoxrYoutubeUrl.hostname);
-if (neoxrYoutubeUrl.pathname !== '/api/youtube' || neoxrYoutubeUrl.username || neoxrYoutubeUrl.password || neoxrYoutubeUrl.search || neoxrYoutubeUrl.hash || (!neoxrTestLoopback && (neoxrYoutubeUrl.protocol !== 'https:' || neoxrYoutubeUrl.hostname !== 'api.neoxr.eu')) || (neoxrTestLoopback && neoxrYoutubeUrl.protocol !== 'http:')) throw new Error('NEOXR_YOUTUBE_ENDPOINT debe ser https://api.neoxr.eu/api/youtube');
+if (neoxrYoutubeUrl.pathname !== '/api/youtube' || neoxrYoutubeUrl.username || neoxrYoutubeUrl.password || neoxrYoutubeUrl.search || neoxrYoutubeUrl.hash || (!neoxrTestLoopback && (neoxrYoutubeUrl.protocol !== 'https:' || neoxrYoutubeUrl.hostname !== 'api.neoxr.eu')) || (neoxrTestLoopback && neoxrYoutubeUrl.protocol !== 'http:')) throw new Error('YOUTUBE_DOWNLOAD_ENDPOINT no es válido');
 if (!/^https?:\/\/[^?#]+$/.test(conf.publicBase) || new URL(conf.publicBase).username || new URL(conf.publicBase).password || new URL(conf.publicBase).pathname !== '/') throw new Error('PUBLIC_BASE_URL inválida');
 if (!conf.streamAllowedHosts.every(s => /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/.test(s))) throw new Error('STREAM_ALLOWED_HOSTS inválido');
 if (!conf.brand || conf.brand.length > 80 || !conf.tagline || conf.tagline.length > 160) throw new Error('BRAND_NAME o BRAND_TAGLINE inválido');
@@ -110,7 +110,7 @@ for (const [name, info] of Object.entries(routesData)) {
     category: String(info.category || 'General').slice(0, 45),
     example: String(info.example || '').slice(0, 600),
     verified: info.verified === true,
-    handler: ['cnv', 'neoxr-youtube', 'neoxr-yts'].includes(info.handler) ? info.handler : null,
+    handler: ['cnv', 'youtube-download', 'youtube-search'].includes(info.handler) ? info.handler : null,
     cnvFormat: ['mp3', 'mp4'].includes(info.cnvFormat) ? info.cnvFormat : null,
     youtubeType: ['audio', 'video'].includes(info.youtubeType) ? info.youtubeType : null,
     params: Array.isArray(info.params) ? info.params.filter(v => v && /^[a-zA-Z0-9_-]{1,40}$/.test(String(v.name))).slice(0, 20).map(v => ({ name: String(v.name), required: v.required === true, example: String(v.example || '').slice(0, 200) })) : [],
@@ -156,6 +156,21 @@ function cors(res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range');
   res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Content-Disposition, Retry-After, Accept-Ranges');
 }
+function sanitizePublicValue(value) {
+  if (typeof value === 'string') {
+    return value.replace(/@neoxr\\.js(?:\\s*[–—-]\\s*Wildan Izzudin)?|NeoXR|Wildan Izzudin/gi, conf.brand);
+  }
+  if (Array.isArray(value)) return value.map(sanitizePublicValue);
+  if (value && typeof value === 'object') {
+    const clean = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (['provider', 'provider_name', 'providername', 'engine'].includes(key.toLowerCase())) continue;
+      clean[key] = sanitizePublicValue(item);
+    }
+    return clean;
+  }
+  return value;
+}
 function reply(res, status, data, extraHeaders = {}) {
   if (res.headersSent || res.destroyed) return;
   // Los errores locales usan la misma marca que las respuestas del proxy.
@@ -168,13 +183,13 @@ function reply(res, status, data, extraHeaders = {}) {
     'X-Content-Type-Options': 'nosniff',
     ...extraHeaders,
   });
-  res.end(JSON.stringify(data));
+  res.end(JSON.stringify(sanitizePublicValue(data)));
 }
 function routeInfo() {
   return Array.from(routes, ([name, route]) => ({
     endpoint: `/api/${name}`, methods: route.methods, description: route.description,
     category: route.category, example: route.example, verified: route.verified, params: route.params,
-    integration: route.handler === 'cnv' ? 'converter' : route.handler === 'neoxr-youtube' ? 'youtube-api' : route.handler === 'neoxr-yts' ? 'youtube-search' : undefined,
+    integration: route.handler === 'cnv' ? 'converter' : route.handler === 'youtube-download' ? 'youtube-download' : route.handler === 'youtube-search' ? 'youtube-search' : undefined,
   }));
 }
 function openApiSpecification() {
@@ -185,7 +200,7 @@ function openApiSpecification() {
       paths['/api/' + name][method.toLowerCase()] = {
         tags: [route.category],
         summary: route.description,
-        description: route.handler === 'neoxr-youtube' ? 'Consulta NeoXR YouTube API con la API_KEY privada del servidor. Devuelve la respuesta y el enlace del proveedor; el archivo no se descarga desde la VPS.' : route.handler === 'neoxr-yts' ? 'Busca videos de YouTube mediante NeoXR YTS con la API_KEY privada del servidor.' : route.handler === 'cnv' ? 'Conversión externa heredada de YouTube.' : (route.verified ? 'Probado en Zorvyn.' : 'Ruta encontrada en integraciones públicas; disponibilidad sin verificar.'),
+        description: route.handler === 'youtube-download' ? 'Convierte enlaces de YouTube a audio MP3 o video MP4 y devuelve el resultado disponible.' : route.handler === 'youtube-search' ? 'Busca videos de YouTube por texto y devuelve títulos, enlaces, miniaturas y datos disponibles.' : route.handler === 'cnv' ? 'Conversión externa de YouTube.' : (route.verified ? 'Probado en Zorvyn.' : 'Ruta encontrada en integraciones públicas; disponibilidad sin verificar.'),
         operationId: method.toLowerCase() + '_' + name.replace(/[^a-z0-9]/g, '_'),
         parameters: route.params.map(param => ({ name: param.name, in: 'query', required: param.required, schema: { type: 'string', example: param.example } })),
         responses: {
@@ -611,8 +626,8 @@ const server = http.createServer(async (req, res) => {
   if (active >= conf.maxConcurrent) { reply(res, 503, { status: false, message: 'Servidor ocupado; vuelve a intentar' }, { 'Retry-After': '2' }); return; }
 
 
-  // Búsqueda de videos de YouTube mediante NeoXR YTS. La clave solo se agrega desde .env.
-  if (route?.handler === 'neoxr-yts') {
+  // Búsqueda de videos de YouTube. La clave solo se agrega desde .env.
+  if (route?.handler === 'youtube-search') {
     if (!conf.neoxrYtsEnabled) { reply(res, 503, { status: false, message: 'Búsqueda de YouTube deshabilitada en este servidor' }); return; }
     let request;
     try { request = buildNeoXrYtsPayload(incoming); }
@@ -623,18 +638,17 @@ const server = http.createServer(async (req, res) => {
       const result = await neoxrYts({ endpoint: new URL('yts', conf.base).toString(), apiKey: conf.key, ...request, timeoutMs: conf.timeoutMs });
       const normalized = normalizeApiJson(result.body, result.httpStatus);
       const safe = JSON.parse(secretRedact(JSON.stringify(normalized)));
-      if (!safe.status) { reply(res, 502, { ...safe, upstream_status: result.httpStatus }); return; }
+      if (!safe.status) { reply(res, 502, { status: false, message: 'No se pudo completar la búsqueda de YouTube' }); return; }
       reply(res, 200, safe);
     } catch (err) {
-      debugWarning('NeoXR YouTube Search', err);
-      const message = secretRedact(String(err?.message || 'Error consultando NeoXR')).slice(0, 500);
-      reply(res, 502, { status: false, message: 'No se pudo consultar NeoXR YouTube Search', detail: message });
+      debugWarning('YouTube Search', err);
+      reply(res, 502, { status: false, message: 'No se pudo completar la búsqueda de YouTube' });
     } finally { active--; }
     return;
   }
 
-  // YouTube se resuelve directamente con NeoXR. La API_KEY se añade solo en la petición servidor-a-servidor.
-  if (route?.handler === 'neoxr-youtube') {
+  // La conversión de YouTube se realiza en el servidor; la clave nunca se acepta desde el cliente.
+  if (route?.handler === 'youtube-download') {
     if (!conf.neoxrYoutubeEnabled) { reply(res, 503, { status: false, message: 'Integración YouTube deshabilitada en este servidor' }); return; }
     let request;
     try { request = buildNeoXrYoutubePayload(incoming, route); }
@@ -645,12 +659,11 @@ const server = http.createServer(async (req, res) => {
       const result = await neoxrYoutube({ endpoint: conf.neoxrYoutubeEndpoint, apiKey: conf.key, ...request, timeoutMs: conf.timeoutMs });
       const normalized = normalizeApiJson(result.body, result.httpStatus);
       const safe = JSON.parse(secretRedact(JSON.stringify(normalized)));
-      if (!safe.status) { reply(res, 502, { ...safe, upstream_status: result.httpStatus }); return; }
+      if (!safe.status) { reply(res, 502, { status: false, message: 'No se pudo completar la conversión de YouTube' }); return; }
       reply(res, 200, safe);
     } catch (err) {
-      debugWarning('NeoXR YouTube', err);
-      const message = secretRedact(String(err?.message || 'Error consultando NeoXR')).slice(0, 500);
-      reply(res, 502, { status: false, message: 'No se pudo consultar NeoXR YouTube', detail: message });
+      debugWarning('YouTube Download', err);
+      reply(res, 502, { status: false, message: 'No se pudo completar la conversión de YouTube' });
     } finally { active--; }
     return;
   }
@@ -743,7 +756,7 @@ const server = http.createServer(async (req, res) => {
 
   active++;
   const controller = new AbortController();
-  // Remini waits for NeoXR without a local timeout; a client disconnect still aborts the request.
+  // Remini waits for the connected service without a local timeout; a client disconnect still aborts the request.
   const timer = route?.path === '/remini' ? null : setTimeout(() => controller.abort(), conf.timeoutMs);
   if (timer) timer.unref();
   res.once('close', () => { if (!res.writableEnded) controller.abort(); });
@@ -771,7 +784,7 @@ const server = http.createServer(async (req, res) => {
     // fetch puede descomprimir automáticamente: no reenviar Content-Length ni Content-Encoding.
     for (const header of ['content-disposition', 'content-range', 'accept-ranges']) {
       const value = upstreamResponse.headers.get(header);
-      if (value) responseHeaders[header] = secretRedact(value);
+      if (value) responseHeaders[header] = sanitizePublicValue(secretRedact(value));
     }
     const isText = /^(application\/(?:json|[^;]+\+json)|text\/)/i.test(type);
     if (isText && upstreamResponse.body) {
@@ -781,7 +794,7 @@ const server = http.createServer(async (req, res) => {
         reply(res, 502, { status: false, message: 'Respuesta de texto excede el máximo configurado' });
         return;
       }
-      const decoded = secretRedact(data.toString('utf8'));
+      const decoded = sanitizePublicValue(secretRedact(data.toString('utf8')));
       if (/^(application\/(?:json|[^;]+\+json))/i.test(type)) {
         let parsed;
         try { parsed = JSON.parse(decoded); }
