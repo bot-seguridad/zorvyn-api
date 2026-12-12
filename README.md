@@ -1,6 +1,15 @@
 # Zorvyn API
 
-Versión de la API: **1.8.7**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
+Versión de la API: **1.8.8**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
+
+## Índice público JSON
+
+- `GET /` devuelve el índice completo de endpoints en JSON con sangría de dos espacios.
+- `GET /api` y `GET /api/` son alias del mismo índice.
+- El listado se genera automáticamente desde `routes.json`: al agregar un endpoint al catálogo, aparece en el índice en la siguiente actualización y reinicio.
+- Cada entrada incluye ruta, método, categoría, descripción, parámetros, ejemplo y estado de verificación.
+- Las rutas dinámicas que no están registradas en `routes.json` no se pueden enumerar.
+- La documentación web interactiva sigue disponible en `/docs`; el catálogo JSON detallado sigue en `/catalog`.
 
 ## Migración del actualizador (una sola vez)
 
