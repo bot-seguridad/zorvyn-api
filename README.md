@@ -1,15 +1,15 @@
 # Zorvyn API
 
-Versión de la API: **1.8.8**. El actualizador de GitHub fue corregido para mantener una sola instalación activa.
+Versión de la API: **1.8.9**. La web conserva su diseño original y las actualizaciones automáticas cambian de backend sin detener el listener público.
 
-## Índice público JSON
+## Web y catálogo dinámico
 
-- `GET /` devuelve el índice completo de endpoints en JSON con sangría de dos espacios.
-- `GET /api` y `GET /api/` son alias del mismo índice.
-- El listado se genera automáticamente desde `routes.json`: al agregar un endpoint al catálogo, aparece en el índice en la siguiente actualización y reinicio.
-- Cada entrada incluye ruta, método, categoría, descripción, parámetros, ejemplo y estado de verificación.
-- Las rutas dinámicas que no están registradas en `routes.json` no se pueden enumerar.
-- La documentación web interactiva sigue disponible en `/docs`; el catálogo JSON detallado sigue en `/catalog`.
+- `GET /` conserva la página web original con buscador, categorías y tarjetas.
+- La página carga el catálogo desde `GET /catalog`; las tarjetas se generan con los datos de `routes.json`.
+- Al agregar un endpoint al catálogo, aparece automáticamente en la web después de publicar la actualización, sin editar el HTML.
+- `GET /api`, `GET /api/` y `GET /endpoints.json` muestran el índice JSON con sangría.
+- `GET /docs` es un alias de la página web; `GET /openapi.json` entrega la especificación OpenAPI.
+- Las rutas dinámicas que no estén registradas en `routes.json` no se pueden enumerar como tarjetas.
 
 ## Migración del actualizador (una sola vez)
 
@@ -25,11 +25,11 @@ Al arrancar, el nuevo `index.js`:
 - copia esa configuración a la instalación activa;
 - conserva la ruta de instalación que ya estaba en `.zorvyn/state.json`.
 
-## Actualizaciones posteriores
+## Actualizaciones sin corte
 
-Las nuevas versiones se descargan primero en una carpeta temporal `.zorvyn/staging-*`, se verifican con SHA-256 y se prueban. Después se aplican sobre la misma carpeta activa, sin crear `.zorvyn/releases/1.8.3`, `.zorvyn/releases/1.8.4`, etc. Se preservan `.env` y los archivos locales que no estén en el paquete; los archivos reemplazados tienen backup para rollback si falla `/health`.
+El `index.js` mantiene abierto el puerto público y funciona como proxy permanente. Cada versión nueva se instala en una carpeta independiente dentro de `.zorvyn/releases/`, se inicia en un puerto privado y se comprueba mediante `/health`. Solo cuando responde correctamente, el proxy cambia el tráfico al backend nuevo y retira el anterior de forma ordenada. Si falla la verificación, el backend actual continúa atendiendo.
 
-El `index.js` de la raíz también se actualiza para que el mecanismo siga vigente en futuras versiones.
+Se conserva `.env` y se actualiza el `index.js` de arranque de la raíz. La primera activación de este sistema requiere una única reinicialización del panel para cargar el nuevo supervisor. En reinicios completos del proceso o del alojamiento puede existir una interrupción breve mientras vuelve a iniciar; las actualizaciones automáticas posteriores no necesitan cerrar el puerto público.
 
 ## Tiempo de espera de Remini
 
