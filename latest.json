@@ -3,9 +3,9 @@
   "app": "zorvyn-api",
   "version": "1.8.9",
   "channel": "stable",
-  "releasedAt": "2026-12-12T15:21:37Z",
+  "releasedAt": "2026-12-12T15:22:51Z",
   "minimumNodeVersion": "22",
   "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.9.tar.gz",
-  "sha256": "2b44333f75f0bb2afec1e6893e7763728465ba1962b8c21d9ea9afbf099e71dc",
+  "sha256": "4952579dc092f5c42ef4aacadf430f3112a2e98e6da4c419758fe557348a7960",
   "notes": "Zorvyn API v1.8.9: restaura la web original en /, carga las tarjetas automáticamente desde /catalog y mantiene el índice JSON en /api y /endpoints.json. El supervisor usa un proxy permanente y despliegues blue-green: inicia y verifica la versión nueva antes de cambiar el tráfico, conserva la versión anterior si falla y drena solicitudes antes de retirarla."
 }
