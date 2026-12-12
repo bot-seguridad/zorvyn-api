@@ -660,7 +660,7 @@ const server = http.createServer(async (req, res) => {
       const result = await neoxrYoutube({ endpoint: conf.neoxrYoutubeEndpoint, apiKey: conf.key, ...request, timeoutMs: conf.timeoutMs });
       const normalized = normalizeApiJson(result.body, result.httpStatus);
       const safe = JSON.parse(secretRedact(JSON.stringify(normalized)));
-      if (!safe.status) { reply(res, 502, { status: false, message: 'No se pudo completar la conversión de YouTube' }); return; }
+      if (!safe.status) { reply(res, 502, { status: false, message: 'No se pudo completar la conversión de YouTube', upstream_status: result.httpStatus }); return; }
       reply(res, 200, safe);
     } catch (err) {
       debugWarning('YouTube Download', err);
