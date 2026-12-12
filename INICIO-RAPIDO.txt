@@ -1,4 +1,4 @@
-ZORVYN API - ACTUALIZADOR CORREGIDO
+ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.7)
 
 MIGRACIÓN ÚNICA:
 1. Descargá https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/index.js
@@ -17,20 +17,20 @@ DESPUÉS:
 No publiques .env ni API_KEY. Requisitos: Node.js 22+ y tar.
 Repositorio: https://github.com/bot-seguridad/zorvyn-api
 
-BUSQUEDA DE YOUTUBE MEDIANTE NEOXR (v1.8.6):
+BUSQUEDA DE YOUTUBE (v1.8.7):
 - /api/yts?q=komang
-- Usa https://api.neoxr.eu/api/yts y la API_KEY privada del .env.
+- Busca videos por texto y devuelve titulo, URL, miniatura, duracion, visitas y autor.
 - Devuelve los datos de los videos encontrados (titulo, URL, miniatura, duracion, visitas y autor).
 - No se envia la API_KEY del cliente ni se publica en GitHub.
-- Para desactivarlo: NEOXR_YTS_ENABLED=false en .env.
+- Para desactivarlo: YOUTUBE_SEARCH_ENABLED=false en .env.
 
-SPOTIFY MEDIANTE NEOXR:
+SPOTIFY:
 - /api/spotify?url=SPOTIFY_URL
 - /api/spotify-search?q=Daft+Punk
 
 Ambos endpoints usan UPSTREAM_URL y API_KEY del .env privado. La clave no se expone en la URL pública ni se publica en GitHub.
 
 TIEMPO DE ESPERA REMINI (v1.8.5):
-- /api/remini no tiene timeout local: espera a que NeoXR responda o el cliente cierre la conexión.
+- /api/remini no tiene timeout local: espera a que el servicio conectado responda o el cliente cierre la conexión.
 - Los demás endpoints conservan UPSTREAM_TIMEOUT_MS (25 segundos).
-- NeoXR, el alojamiento, un proxy o el navegador todavía pueden imponer sus propios límites.
+- El servicio conectado, el alojamiento, un proxy o el navegador todavía pueden imponer sus propios límites.
