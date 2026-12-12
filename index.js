@@ -205,6 +205,15 @@ function createProxyServer(getBackend) {
       res.end(JSON.stringify({ status: false, service: 'Zorvyn API', message: 'Servidor iniciando; vuelve a intentar' }));
       return;
     }
+    backend.inFlight = (backend.inFlight || 0) + 1;
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      backend.inFlight = Math.max(0, (backend.inFlight || 1) - 1);
+    };
+    res.once('finish', release);
+    res.once('close', release);
     const headers = removeHopByHopHeaders(req.headers);
     headers.host = `127.0.0.1:${backend.port}`;
     headers['x-zorvyn-client-ip'] = req.socket.remoteAddress || 'unknown';
@@ -221,6 +230,7 @@ function createProxyServer(getBackend) {
       upstreamResponse.pipe(res);
     });
     upstream.on('error', () => {
+      release();
       if (!res.headersSent && !res.destroyed) {
         res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ status: false, service: 'Zorvyn API', message: 'No se pudo conectar con el servidor' }));
@@ -568,7 +578,7 @@ async function startServer(dir, { activate = true, expectedVersion = null } = {}
     env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', ZORVYN_INTERNAL_BACKEND: 'true' },
     stdio: 'inherit'
   });
-  const record = { proc, intentional: false, port, dir };
+  const record = { proc, intentional: false, port, dir, inFlight: 0 };
   proc.once('error', error => {
     record.startError = error;
     if (activeBackend === record) {
@@ -608,8 +618,13 @@ async function stopRecord(record, timeoutMs = 120000) {
   if (managedChild === record) managedChild = null;
   const proc = record.proc;
   if (proc.exitCode !== null || proc.signalCode !== null) return;
+  const deadline = Date.now() + timeoutMs;
+  // No retirar el backend viejo mientras haya peticiones del proxy que todavía
+  // lo estén usando; incluye streams y descargas que ya estaban en curso.
+  while ((record.inFlight || 0) > 0 && Date.now() < deadline) await delay(100);
   await new Promise(resolve => {
-    const timer = setTimeout(resolve, timeoutMs);
+    const remaining = Math.max(1000, deadline - Date.now());
+    const timer = setTimeout(resolve, remaining);
     proc.once('exit', () => { clearTimeout(timer); resolve(); });
     try { proc.kill('SIGTERM'); } catch { clearTimeout(timer); resolve(); }
   });
