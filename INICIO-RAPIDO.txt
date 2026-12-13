@@ -1,4 +1,4 @@
-ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.9)
+ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.10)
 
 ACTIVACION INICIAL:
 - La primera instalacion de v1.8.9 actualiza tambien el index.js de arranque en la raiz.
@@ -46,3 +46,7 @@ TIEMPO DE ESPERA REMINI (v1.8.5):
 - /api/remini no tiene timeout local: espera a que el servicio conectado responda o el cliente cierre la conexión.
 - Los demás endpoints conservan UPSTREAM_TIMEOUT_MS (25 segundos).
 - El servicio conectado, el alojamiento, un proxy o el navegador todavía pueden imponer sus propios límites.
+
+CHAT DE TEXTO GPT-4 (v1.8.10):
+- /api/gpt4?q=hola
+- q es obligatorio; la clave se toma del .env privado.

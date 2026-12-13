@@ -1,6 +1,6 @@
 # Zorvyn API
 
-Versión de la API: **1.8.9**. La web conserva su diseño original y las actualizaciones automáticas cambian de backend sin detener el listener público.
+Versión de la API: **1.8.10**. La web conserva su diseño original y las actualizaciones automáticas cambian de backend sin detener el listener público.
 
 ## Web y catálogo dinámico
 
@@ -47,6 +47,12 @@ Los dos endpoints usan el servicio conectado configurado en `UPSTREAM_URL` y la 
 Ejemplo de búsqueda: `/api/spotify-search?q=Daft+Punk`.
 
 Las rutas se muestran en `/catalog`, `/sections` y `/openapi.json`. Se publican como no verificadas hasta comprobar una respuesta real de la cuenta conectada.
+
+## Chat de texto GPT-4
+
+- `GET /api/gpt4?q=hola` consulta el servicio de texto configurado con la clave privada del servidor.
+- `q` es obligatorio. El catálogo lo muestra en Inteligencia artificial.
+- La integración se prueba con un servicio simulado; la identidad exacta del modelo y la respuesta real requieren verificación independiente.
 
 ## Seguridad
 
