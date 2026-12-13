@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 
 ROOT = Path.cwd()
-VERSION = "1.8.10"  # original homepage + rolling backend updates; final build
+VERSION = "1.8.10"  # validate GPT-4 query in gateway
 OWNER = "bot-seguridad"
 REPO = "zorvyn-api"
 RUNTIME_FILES = [

@@ -495,9 +495,6 @@ async function temporaryDownload(req, res, incoming) {
   if (incoming.search) { reply(res, 400, { status: false, message: 'El enlace de descarga no admite parámetros' }); return; }
   const entry = streamStore.get(incoming.pathname.slice('/dl/'.length));
   if (!entry) { reply(res, 410, { status: false, message: 'Enlace caducado o inválido; generá otro' }); return; }
-  if (endpoint === 'gpt4' && !String(incoming.searchParams.get('q') || '').trim()) {
-    reply(res, 400, { status: false, message: 'Ingresá el texto que querés consultar en q' }); return;
-  }
   const quota = limited(clientIp(req));
   if (quota.blocked) { reply(res, 429, { status: false, message: 'Límite temporal por IP' }, { 'Retry-After': String(quota.retry) }); return; }
   if (entry.active) { reply(res, 409, { status: false, message: 'Esta descarga ya está en curso' }); return; }
@@ -659,6 +656,9 @@ const server = http.createServer(async (req, res) => {
   if (!allowedMethods.includes(req.method)) {
     reply(res, 405, { status: false, message: 'Método no permitido' }, { Allow: allowedMethods.join(', ') });
     return;
+  }
+  if (endpoint === 'gpt4' && !String(incoming.searchParams.get('q') || '').trim()) {
+    reply(res, 400, { status: false, message: 'Ingresá el texto que querés consultar en q' }); return;
   }
   if (route?.handler !== 'cnv' && !conf.key) { reply(res, 503, { status: false, message: 'Falta configurar API_KEY en el servidor' }); return; }
   const quota = limited(clientIp(req));
