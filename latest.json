@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.10",
+  "version": "1.8.11",
   "channel": "stable",
-  "releasedAt": "2026-12-13T07:01:32Z",
+  "releasedAt": "2026-12-13T16:06:41Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.10.tar.gz",
-  "sha256": "a35a0eaa25ca07a20bd21303460dc85f62a57fc990f3461cc49ec2a6fb9cdba9",
-  "notes": "Zorvyn API v1.8.10: agrega /api/gpt4?q=texto, catálogo automático y pruebas de reenvío y protección de credenciales. Conserva las actualizaciones con proxy permanente."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.11.tar.gz",
+  "sha256": "103cfd98bb671519ca5a936642727fde4678292001e842c1fe307ff7ba3f3ab3",
+  "notes": "Zorvyn API v1.8.11: agrega búsqueda de YouTube con YouTube.js/InnerTube como primera opción y mantiene la API anterior como respaldo. Instala dependencias en la versión candidata antes de activarla."
 }
