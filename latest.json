@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.12",
+  "version": "1.8.13",
   "channel": "stable",
-  "releasedAt": "2026-12-13T19:07:24Z",
+  "releasedAt": "2026-12-13T19:38:53Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.12.tar.gz",
-  "sha256": "7c5c8edc666c499d36f134f538e366c466b6387a0fca5840d2b4ba92141d01f9",
-  "notes": "Zorvyn API v1.8.12: agrega búsqueda de YouTube con YouTube.js/InnerTube como primera opción y mantiene la API anterior como respaldo. Instala dependencias en la versión candidata antes de activarla."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.13.tar.gz",
+  "sha256": "71205fd82f30e7c57361358d2f8931631aab1e973b47d8fad38ad47e9d18bf43",
+  "notes": "Zorvyn API v1.8.13: agrega búsqueda de YouTube con YouTube.js/InnerTube como primera opción y mantiene la API anterior como respaldo. Instala dependencias en la versión candidata antes de activarla."
 }
