@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "app": "zorvyn-api",
-  "version": "1.8.9",
+  "version": "1.8.10",
   "channel": "stable",
-  "releasedAt": "2026-12-12T15:22:51Z",
+  "releasedAt": "2026-12-13T07:01:32Z",
   "minimumNodeVersion": "22",
-  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.9.tar.gz",
-  "sha256": "4952579dc092f5c42ef4aacadf430f3112a2e98e6da4c419758fe557348a7960",
-  "notes": "Zorvyn API v1.8.9: restaura la web original en /, carga las tarjetas automáticamente desde /catalog y mantiene el índice JSON en /api y /endpoints.json. El supervisor usa un proxy permanente y despliegues blue-green: inicia y verifica la versión nueva antes de cambiar el tráfico, conserva la versión anterior si falla y drena solicitudes antes de retirarla."
+  "bundleUrl": "https://raw.githubusercontent.com/bot-seguridad/zorvyn-api/main/releases/zorvyn-api-v1.8.10.tar.gz",
+  "sha256": "a35a0eaa25ca07a20bd21303460dc85f62a57fc990f3461cc49ec2a6fb9cdba9",
+  "notes": "Zorvyn API v1.8.10: agrega /api/gpt4?q=texto, catálogo automático y pruebas de reenvío y protección de credenciales. Conserva las actualizaciones con proxy permanente."
 }
