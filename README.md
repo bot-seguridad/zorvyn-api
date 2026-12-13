@@ -1,6 +1,12 @@
 # Zorvyn API
 
-Versión de la API: **1.8.11**. La web conserva su diseño original y las actualizaciones automáticas cambian de backend sin detener el listener público.
+Versión de la API: **1.8.12**. La web conserva su diseño original y las actualizaciones automáticas cambian de backend sin detener el listener público.
+
+## Canal oficial
+
+La página principal incluye un botón **Canal oficial** que abre el canal de WhatsApp de Zorvyn API para recibir novedades, cambios y avisos de mantenimiento.
+
+- WhatsApp: https://whatsapp.com/channel/0029VbEcXiSElagzSauD1k2
 
 ## Web y catálogo dinámico
 
