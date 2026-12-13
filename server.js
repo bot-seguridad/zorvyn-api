@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.9';
+const VERSION = '1.8.10';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -495,6 +495,9 @@ async function temporaryDownload(req, res, incoming) {
   if (incoming.search) { reply(res, 400, { status: false, message: 'El enlace de descarga no admite parámetros' }); return; }
   const entry = streamStore.get(incoming.pathname.slice('/dl/'.length));
   if (!entry) { reply(res, 410, { status: false, message: 'Enlace caducado o inválido; generá otro' }); return; }
+  if (endpoint === 'gpt4' && !String(incoming.searchParams.get('q') || '').trim()) {
+    reply(res, 400, { status: false, message: 'Ingresá el texto que querés consultar en q' }); return;
+  }
   const quota = limited(clientIp(req));
   if (quota.blocked) { reply(res, 429, { status: false, message: 'Límite temporal por IP' }, { 'Retry-After': String(quota.retry) }); return; }
   if (entry.active) { reply(res, 409, { status: false, message: 'Esta descarga ya está en curso' }); return; }

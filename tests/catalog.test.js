@@ -10,8 +10,8 @@ const { spawn } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const routes = JSON.parse(fs.readFileSync(path.join(root, 'routes.json'), 'utf8'));
-test('64 endpoints declarados con categorías, parámetros y un solo probado en la cuenta', () => {
-  assert.equal(Object.keys(routes).length, 64);
+test('65 endpoints declarados con categorías, parámetros y un solo probado en la cuenta', () => {
+  assert.equal(Object.keys(routes).length, 65);
   assert.ok(Object.keys(routes).length > 50);
   const names = ['tiktok','tiktokfull','ig','igstory','youtube','yt-playlist','pinterest','gemini-chat','gpt-pro','remini','ocr','mediafire','gempa'];
   names.forEach(name => assert.ok(routes[name], `Falta ${name}`));
@@ -19,6 +19,8 @@ test('64 endpoints declarados con categorías, parámetros y un solo probado en 
   assert.equal(routes.spotify.path, '/spotify');
   assert.ok(routes.spotify.params.some(p => p.name === 'url'));
   assert.equal(routes['spotify-search'].path, '/spotify-search');
+  assert.equal(routes.gpt4.path, '/gpt4');
+  assert.ok(routes.gpt4.params.some(p => p.name === 'q' && p.required));
   assert.equal(routes.yts.path, '/yts');
   assert.ok(routes.yts.params.some(p => p.name === 'q'));
   assert.equal(routes.yts.handler, 'youtube-search');
@@ -72,15 +74,15 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     const sectionsResponse = await fetch(base+'/sections');
     assert.equal(sectionsResponse.status,200);
     const sectionsJson = await sectionsResponse.json();
-    assert.equal(sectionsJson.total_endpoints,64);
-    assert.equal(sectionsJson.sections.reduce((n,s) => n+s.total,0),64);
+    assert.equal(sectionsJson.total_endpoints,65);
+    assert.equal(sectionsJson.sections.reduce((n,s) => n+s.total,0),65);
     assert.ok(sectionsJson.sections.some(s=>s.name==='Descargas'));
     assert.ok(!JSON.stringify(sectionsJson).includes('CONTRASENA_DE_PRUEBA'));
     const response = await fetch(base+'/catalog');
     assert.equal(response.status,200);
     const json=await response.json();
-    assert.equal(json.total,64);
-    assert.equal(json.routes.length,64);
+    assert.equal(json.total,65);
+    assert.equal(json.routes.length,65);
     assert.equal(json.tested,1);
     assert.ok(json.routes.some(r=>r.endpoint==='/api/youtube' && r.params.some(p=>p.name==='quality')));
     assert.ok(json.routes.some(r=>r.endpoint==='/api/spotify' && r.params.some(p=>p.name==='url')));
@@ -91,10 +93,11 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     assert.doesNotMatch(JSON.stringify(json), /neoxr|wildan/i);
     const spec=await (await fetch(base+'/openapi.json')).json();
     assert.equal(spec.openapi, '3.0.3');
-    assert.equal(Object.keys(spec.paths).length,64);
+    assert.equal(Object.keys(spec.paths).length,65);
     assert.ok(spec.paths['/api/youtube'].get.parameters.some(p=>p.name==='quality'));
     assert.ok(spec.paths['/api/spotify'].get.parameters.some(p=>p.name==='url'));
     assert.ok(spec.paths['/api/spotify-search'].get.parameters.some(p=>p.name==='q'));
+    assert.ok(spec.paths['/api/gpt4'].get.parameters.some(p=>p.name==='q' && p.required));
     assert.ok(spec.paths['/api/yts'].get.parameters.some(p=>p.name==='q'));
     assert.doesNotMatch(JSON.stringify(spec), /neoxr|wildan/i);
     assert.ok(!JSON.stringify(spec).includes('CONTRASENA_DE_PRUEBA'));
@@ -118,6 +121,7 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     assert.equal(indexJson.total_endpoints,Object.keys(routes).length);
     assert.equal(indexJson.endpoints.length,Object.keys(routes).length);
     assert.ok(indexJson.endpoints.some(r=>r.endpoint==='/api/yts' && r.params.some(p=>p.name==='q')));
+    assert.ok(indexJson.endpoints.some(r=>r.endpoint==='/api/gpt4'));
     assert.ok(indexJson.endpoints.some(r=>r.endpoint==='/api/spotify-search'));
     assert.ok(indexJson.dynamic_routes.enabled);
     assert.doesNotMatch(indexText,/neoxr|wildan|CONTRASENA_DE_PRUEBA/i);
@@ -142,6 +146,18 @@ test('Catálogo público completo y reenvío de nuevos métodos (simulado)', asy
     assert.equal(spotifySearch.data.path,'/api/spotify-search');
     assert.equal(spotifySearch.data.q,'Daft Punk');
     assert.equal(spotifySearch.data.key,'[CLAVE_OCULTA]');
+    const prompt = 'Hola, ¿cómo estás? & café';
+    const gptMissing = await fetch(base+'/api/gpt4');
+    assert.equal(gptMissing.status,400);
+    const gptResponse = await fetch(base+'/api/gpt4?q='+encodeURIComponent(prompt)+'&apikey=CLIENTE&apikey=OTRA');
+    assert.equal(gptResponse.status,200);
+    const gpt = await gptResponse.json();
+    assert.equal(gpt.status,true);
+    assert.equal(gpt.service,'Zorvyn API');
+    assert.equal(gpt.data.path,'/api/gpt4');
+    assert.equal(gpt.data.q,prompt);
+    assert.equal(gpt.data.key,'[CLAVE_OCULTA]');
+    assert.doesNotMatch(JSON.stringify(gpt),/CONTRASENA_DE_PRUEBA|CLIENTE|OTRA|neoxr|wildan/i);
     const igstory=await (await fetch(base+'/api/igstory?username=example')).json();
     assert.equal(igstory.data.path,'/api/igstory');
     assert.equal((await fetch(base+'/api/admin/delete')).status,403);

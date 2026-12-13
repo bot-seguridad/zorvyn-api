@@ -748,6 +748,24 @@
     "verified": false,
     "evidence": "bot"
   },
+  "gpt4": {
+    "path": "/gpt4",
+    "methods": [
+      "GET"
+    ],
+    "category": "Inteligencia artificial",
+    "description": "Chat de texto mediante el servicio GPT-4",
+    "params": [
+      {
+        "name": "q",
+        "required": true,
+        "example": "hola mundo"
+      }
+    ],
+    "example": "?q=hola+mundo",
+    "verified": false,
+    "evidence": "provider"
+  },
   "waifudiff": {
     "path": "/waifudiff",
     "methods": [

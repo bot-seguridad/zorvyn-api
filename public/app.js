@@ -17,7 +17,7 @@ async function copy(value, button) {
 }
 let currentRoutes = [];
 const normalizeText = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const searchAliases = { 'youtube-audio': 'youtube mp3 musica audio', 'youtube-video': 'youtube mp4 video', 'youtube-cnv': 'youtube convertir mp3 mp4', 'ig': 'instagram', 'ig-fetch': 'instagram', 'igstory': 'instagram historias', 'igstalk': 'instagram perfil', 'fb': 'facebook', 'pin': 'pinterest', 'remini': 'imagen hd mejorar foto', 'nobg': 'quitar fondo imagen', 'tiktok': 'tt tiktok video', 'gemini-chat': 'chat inteligencia artificial ia' };
+const searchAliases = { 'gpt4': 'chat gpt-4 chatgpt inteligencia artificial ia',  'youtube-audio': 'youtube mp3 musica audio', 'youtube-video': 'youtube mp4 video', 'youtube-cnv': 'youtube convertir mp3 mp4', 'ig': 'instagram', 'ig-fetch': 'instagram', 'igstory': 'instagram historias', 'igstalk': 'instagram perfil', 'fb': 'facebook', 'pin': 'pinterest', 'remini': 'imagen hd mejorar foto', 'nobg': 'quitar fondo imagen', 'tiktok': 'tt tiktok video', 'gemini-chat': 'chat inteligencia artificial ia' };
 function routeMatches(route, query) {
   const name = String(route.endpoint || '').replace(/^\/api\//, '');
   const searchable = normalizeText([name, route.endpoint, route.description, route.category, searchAliases[name] || '', ...(route.params || []).map(p => p.name)].join(' '));
