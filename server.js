@@ -10,7 +10,7 @@ const { pipeline } = require('node:stream/promises');
 const { Transform } = require('node:stream');
 const { allowedDownloadUrl, createTemporaryStore, cleanFilename } = require('./lib/temporary-streams');
 
-const VERSION = '1.8.10';
+const VERSION = '1.8.11';
 const ROOT = __dirname;
 const ENV_FILE = path.join(ROOT, '.env');
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -50,7 +50,7 @@ const conf = {
   dynamicRoutes: boolEnv('DYNAMIC_ROUTES', true),
   dynamicPost: boolEnv('DYNAMIC_POST', false),
   neoxrYoutubeEnabled: boolEnv('YOUTUBE_DOWNLOAD_ENABLED', boolEnv('NEOXR_YOUTUBE_ENABLED', true)),
-  neoxrYtsEnabled: boolEnv('YOUTUBE_SEARCH_ENABLED', boolEnv('NEOXR_YTS_ENABLED', true)),
+  youtubeSearchEnabled: boolEnv('YOUTUBE_SEARCH_ENABLED', boolEnv('NEOXR_YTS_ENABLED', true)),
   neoxrYoutubeEndpoint: String(process.env.YOUTUBE_DOWNLOAD_ENDPOINT || process.env.NEOXR_YOUTUBE_ENDPOINT || 'https://api.neoxr.eu/api/youtube').trim(),
   streamEnabled: boolEnv('STREAM_ENABLED', true),
   streamTtl: numEnv('STREAM_TOKEN_TTL_SECONDS', 300, 30, 3600),
@@ -660,20 +660,36 @@ const server = http.createServer(async (req, res) => {
   if (endpoint === 'gpt4' && !String(incoming.searchParams.get('q') || '').trim()) {
     reply(res, 400, { status: false, message: 'Ingresá el texto que querés consultar en q' }); return;
   }
-  if (route?.handler !== 'cnv' && !conf.key) { reply(res, 503, { status: false, message: 'Falta configurar API_KEY en el servidor' }); return; }
+  if (route?.handler !== 'cnv' && route?.handler !== 'youtube-search' && !conf.key) { reply(res, 503, { status: false, message: 'Falta configurar API_KEY en el servidor' }); return; }
   const quota = limited(clientIp(req));
   if (quota.blocked) { reply(res, 429, { status: false, message: 'Límite temporal por IP', retry_after_seconds: quota.retry }, { 'Retry-After': String(quota.retry) }); return; }
   if (active >= conf.maxConcurrent) { reply(res, 503, { status: false, message: 'Servidor ocupado; vuelve a intentar' }, { 'Retry-After': '2' }); return; }
 
 
-  // Búsqueda de videos de YouTube. La clave solo se agrega desde .env.
+  // Búsqueda de YouTube: InnerTube sin clave primero; el proveedor actual queda como respaldo.
   if (route?.handler === 'youtube-search') {
-    if (!conf.neoxrYtsEnabled) { reply(res, 503, { status: false, message: 'Búsqueda de YouTube deshabilitada en este servidor' }); return; }
+    if (!conf.youtubeSearchEnabled) { reply(res, 503, { status: false, message: 'Búsqueda de YouTube deshabilitada en este servidor' }); return; }
     let request;
     try { request = buildNeoXrYtsPayload(incoming); }
     catch (err) { reply(res, 400, { status: false, message: err.message }); return; }
     active++;
     try {
+      try {
+        const { youtubeiYts } = await import('./providers/youtubei-yts.mjs');
+        const videos = await youtubeiYts({ q: request.q });
+        if (videos.length) {
+          reply(res, 200, { status: true, service: conf.brand, data: videos });
+          return;
+        }
+      } catch (err) {
+        debugWarning('YouTube InnerTube Search', err);
+      }
+
+      // Si InnerTube falla o no encuentra videos, se conserva la API anterior como fallback.
+      if (!conf.key) {
+        reply(res, 502, { status: false, message: 'No se pudo completar la búsqueda de YouTube' });
+        return;
+      }
       const { neoxrYts } = await import('./providers/neoxr-yts.mjs');
       const result = await neoxrYts({ endpoint: new URL('yts', conf.base).toString(), apiKey: conf.key, ...request, timeoutMs: conf.timeoutMs });
       const normalized = normalizeApiJson(result.body, result.httpStatus);
@@ -681,7 +697,7 @@ const server = http.createServer(async (req, res) => {
       if (!safe.status) { reply(res, 502, { status: false, message: 'No se pudo completar la búsqueda de YouTube' }); return; }
       reply(res, 200, safe);
     } catch (err) {
-      debugWarning('YouTube Search', err);
+      debugWarning('YouTube Search Fallback', err);
       reply(res, 502, { status: false, message: 'No se pudo completar la búsqueda de YouTube' });
     } finally { active--; }
     return;

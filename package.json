@@ -1,6 +1,6 @@
 {
   "name": "zorvyn-api",
-  "version": "1.8.10",
+  "version": "1.8.11",
   "private": true,
   "description": "API pública liviana con catálogo, interfaz web, servicios conectados y actualizaciones automáticas",
   "main": "index.js",
@@ -11,5 +11,7 @@
     "start": "node index.js",
     "test": "node --test tests/*.test.js"
   },
-  "dependencies": {}
+  "dependencies": {
+    "youtubei.js": "18.3.0"
+  }
 }

@@ -1,4 +1,4 @@
-ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.10)
+ZORVYN API - ACTUALIZADOR CORREGIDO (v1.8.11)
 
 ACTIVACION INICIAL:
 - La primera instalacion de v1.8.9 actualiza tambien el index.js de arranque en la raiz.
@@ -50,3 +50,12 @@ TIEMPO DE ESPERA REMINI (v1.8.5):
 CHAT DE TEXTO GPT-4 (v1.8.10):
 - /api/gpt4?q=hola
 - q es obligatorio; la clave se toma del .env privado.
+
+BUSQUEDA DE YOUTUBE (v1.8.11):
+- /api/yts?q=komang
+- Primera opcion: YouTube.js 18.3.0 / InnerTube, sin API_KEY.
+- Reutiliza sesion, cache de 3 minutos y timeout de 12 segundos por peticion HTTP.
+- Admite Video y LockupView, elimina duplicados y extrae canal, duracion, vistas, fecha y miniatura.
+- Si InnerTube falla o no devuelve videos, usa la API anterior como respaldo cuando API_KEY este configurada.
+- YOUTUBE_SEARCH_ENABLED=false desactiva la busqueda completa.
+- Las descargas de YouTube no se modifican.

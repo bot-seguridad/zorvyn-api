@@ -194,3 +194,12 @@ test('proxy permanente: cambia al backend nuevo sin cerrar el puerto público', 
     if (second.listening) await close(second);
   }
 });
+
+
+test('actualizador instala dependencias de producción en la candidata antes de probarla y activarla', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(source, /function installProductionDependencies\(dir\)/);
+  assert.match(source, /installProductionDependencies\(stagingDir\);\s*runProjectTests\(stagingDir\);/);
+  assert.match(source, /'ci', '--omit=dev', '--ignore-scripts'/);
+  assert.match(source, /'install', '--omit=dev', '--ignore-scripts'/);
+});

@@ -1,6 +1,6 @@
 # Zorvyn API
 
-Versión de la API: **1.8.10**. La web conserva su diseño original y las actualizaciones automáticas cambian de backend sin detener el listener público.
+Versión de la API: **1.8.11**. La web conserva su diseño original y las actualizaciones automáticas cambian de backend sin detener el listener público.
 
 ## Web y catálogo dinámico
 
@@ -13,7 +13,7 @@ Versión de la API: **1.8.10**. La web conserva su diseño original y las actual
 
 ## Activación inicial
 
-La primera instalación de la versión 1.8.9 actualiza también el `index.js` de arranque en la raíz. Si el supervisor que está ejecutándose todavía es anterior a 1.8.9, necesita una única reinicialización del panel para cargar el nuevo proxy permanente. No borres ni reemplaces `.env`; el actualizador lo conserva y lo copia a la versión activa.
+La primera instalación de la versión 1.8.9 actualiza también el `index.js` de arranque en la raíz. Las versiones nuevas instalan las dependencias de producción en una carpeta candidata antes de iniciar el backend; si la instalación falla, la versión anterior sigue atendiendo. Si el supervisor que está ejecutándose todavía es anterior a 1.8.9, necesita una única reinicialización del panel para cargar el nuevo proxy permanente. No borres ni reemplaces `.env`; el actualizador lo conserva y lo copia a la versión activa.
 
 ## Actualizaciones sin corte
 
@@ -29,13 +29,15 @@ Los demás endpoints conservan `UPSTREAM_TIMEOUT_MS=25000` (25 segundos). Esta c
 
 ## Búsqueda de YouTube
 
-- `GET /api/yts?q=TEXTO` busca videos de YouTube por texto.
-- La respuesta conserva los datos de cada video: ID, título, descripción, URL, miniatura, duración, visitas y autor.
-- Zorvyn agrega la `API_KEY` privada del archivo `.env` en la consulta servidor-a-servidor. No se acepta una clave enviada por el cliente ni se publica en GitHub.
-- Se puede desactivar con `YOUTUBE_SEARCH_ENABLED=false`; por defecto está habilitado.
-- Ejemplo: `/api/yts?q=komang`.
+- GET /api/yts?q=TEXTO busca videos de YouTube por texto.
+- Primera opción: YouTube.js 18.3.0 / InnerTube, sin API key ni servidor externo de búsqueda.
+- Reutiliza una sesión de InnerTube, cachea cada búsqueda durante 3 minutos y aplica un límite de 12 segundos a cada petición HTTP de la librería.
+- Admite resultados Video y LockupView, extrae título, canal, duración, vistas, fecha de publicación y miniatura, y elimina duplicados.
+- Respaldo: si InnerTube falla o no devuelve videos, intenta la API de búsqueda anterior usando la API_KEY privada del .env. Si no hay clave configurada, la búsqueda primaria sigue funcionando; solo queda sin respaldo.
+- YOUTUBE_SEARCH_ENABLED=false desactiva el endpoint completo.
+- Ejemplo: /api/yts?q=komang
 
-La ruta se publica como no verificada hasta comprobar una respuesta real desde la instalación.
+La dependencia queda fijada en youtubei.js@18.3.0 y se instala dentro de la versión candidata antes de activarla. Las descargas de YouTube no cambian.
 
 ## Spotify
 

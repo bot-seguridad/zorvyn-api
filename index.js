@@ -10,7 +10,7 @@
  * SHA-256 of the release bundle, runs tests, migrates/preserves .env, and applies
  * updates into immutable version folders and switches a permanent public proxy
  * only after the candidate backend passes its health check.
- * No GitHub token, npm install, database, or external updater dependency required.
+ * No GitHub token or external updater dependency required; production packages install in staged releases.
  */
 
 const fs = require('node:fs');
@@ -500,6 +500,28 @@ function runProjectTests(dir) {
   }
 }
 
+function installProductionDependencies(dir) {
+  const packagePath = path.join(dir, 'package.json');
+  if (!fs.existsSync(packagePath)) return;
+  const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
+  if (!pkg.dependencies || Object.keys(pkg.dependencies).length === 0) return;
+
+  const hasLock = fs.existsSync(path.join(dir, 'package-lock.json'));
+  const args = hasLock
+    ? ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund']
+    : ['install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'];
+  const result = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {
+    cwd: dir,
+    encoding: 'utf8',
+    timeout: 180000,
+    maxBuffer: 4 * 1024 * 1024,
+    env: { ...process.env, NODE_ENV: 'production' }
+  });
+  if (result.error || result.status !== 0) {
+    throw new Error('No se pudieron instalar las dependencias de la versión candidata; se conserva la versión anterior');
+  }
+}
+
 async function installRelease(manifest, updateTargetDir = null) {
   fs.mkdirSync(RELEASES, { recursive: true });
   const releaseDir = path.join(RELEASES, manifest.version);
@@ -533,6 +555,7 @@ async function installRelease(manifest, updateTargetDir = null) {
 
     ensureRootEnv(updateTargetDir || activeDir);
     copyRootEnv(stagingDir);
+    installProductionDependencies(stagingDir);
     runProjectTests(stagingDir);
 
     if (updateTargetDir) {

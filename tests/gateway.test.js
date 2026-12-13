@@ -8,6 +8,32 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
+
+function writeYoutubeiStub(root) {
+  const moduleDir = path.join(root, 'node_modules', 'youtubei.js');
+  fs.mkdirSync(moduleDir, { recursive: true });
+  fs.writeFileSync(path.join(moduleDir, 'package.json'), JSON.stringify({
+    name: 'youtubei.js', version: '18.3.0', type: 'module', exports: './index.js'
+  }));
+  const stubSource = [
+    "export const Innertube = {",
+    "  async create(options) {",
+    "    if (options.retrieve_player !== false || options.lang !== 'es' || options.location !== 'AR') throw new Error('Opciones InnerTube incorrectas');",
+    "    return {",
+    "      async search(query, filters) {",
+    "        if (filters?.type !== 'video') throw new Error('El tipo de búsqueda debe ser video');",
+    "        if (query === 'explode') throw new Error('Fallo simulado de InnerTube');",
+    "        const video = { type: 'Video', video_id: 'fKRtnMYMW08', title: { text: 'KOMANG - RAIM LAODE LYRIC OFFICIAL' }, author: { name: 'Raim Laode', url: 'https://youtube.com/channel/UC6CRezCe1QhJfNpdTOXx5Sg' }, description: 'Test video', duration: { seconds: 239, text: '3:59' }, view_count: { text: '238.930.087 visualizaciones' }, published: { text: 'hace 3 años' }, best_thumbnail: { url: 'https://i.ytimg.com/vi/fKRtnMYMW08/hq720.jpg' } };",
+    "        const lockup = { type: 'LockupView', content_id: 'lockup12345', content_type: 'VIDEO', metadata: { title: { text: 'Video Lockup' }, metadata: { metadata_rows: [{ metadata_parts: [{ text: { text: 'Canal Lockup' } }] }, { metadata_parts: [{ text: { text: '12.345 visualizaciones' } }, { text: { text: 'hace 2 meses' } }] }] } }, content_image: { image: [{ url: 'https://i.ytimg.com/vi/lockup12345/hqdefault.jpg' }] }, duration: { seconds: 180, text: '3:00' } };",
+    "        return { videos: query === 'lockup' ? [lockup] : [video, video] };",
+    "      }",
+    "    };",
+    "  }",
+    "};"
+  ].join('\n');
+  fs.writeFileSync(path.join(moduleDir, 'index.js'), stubSource);
+}
+
 async function freePort() {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
@@ -31,10 +57,12 @@ async function untilReady(url, child) {
 
 test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async () => {
   let seen = null;
+  let ytsCalls = 0;
   const mock = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://localhost');
     seen = { pathname: u.pathname, key: u.searchParams.get('apikey'), url: u.searchParams.get('url'), image: u.searchParams.get('image'), q: u.searchParams.get('q'), method: req.method };
     if (u.pathname.endsWith('/yts')) {
+      ytsCalls++;
       if (u.searchParams.get('q') === 'explode') {
         res.setHeader('Content-Type', 'text/plain');
         res.end('NeoXR private provider error');
@@ -91,6 +119,8 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   fs.mkdirSync(path.join(scratch, 'lib'));
   fs.mkdirSync(path.join(scratch, 'providers'));
   fs.copyFileSync(path.join(__dirname, '..', 'providers', 'neoxr-yts.mjs'), path.join(scratch, 'providers', 'neoxr-yts.mjs'));
+  fs.copyFileSync(path.join(__dirname, '..', 'providers', 'youtubei-yts.mjs'), path.join(scratch, 'providers', 'youtubei-yts.mjs'));
+  writeYoutubeiStub(scratch);
   fs.copyFileSync(path.join(__dirname, '..', 'providers', 'neoxr-youtube.mjs'), path.join(scratch, 'providers', 'neoxr-youtube.mjs'));
   fs.copyFileSync(path.join(__dirname,'..','lib','temporary-streams.js'),path.join(scratch,'lib','temporary-streams.js'));
   for (const file of ['index.html', 'style.css', 'app.js']) {
@@ -174,16 +204,30 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
     assert.equal(yts.data[0].videoId, 'fKRtnMYMW08');
     assert.equal(yts.data[0].title, 'KOMANG - RAIM LAODE LYRIC OFFICIAL');
     assert.equal(yts.data[0].author.name, 'Raim Laode');
-    assert.equal(seen.pathname, '/api/yts');
-    assert.equal(seen.q, 'komang');
-    assert.equal(seen.key, 'SECRETO_UNICO');
+    assert.equal(ytsCalls, 0, 'InnerTube debe responder antes de consultar el proveedor de respaldo');
+    assert.equal(seen.pathname, '/api/youtube');
+    assert.equal(yts.data[0].views, 238930087);
+    assert.equal(yts.data[0].ago, 'hace 3 años');
     assert.equal(JSON.stringify(yts).includes('SECRETO_UNICO'), false);
     assert.doesNotMatch(JSON.stringify(yts), /neoxr|wildan/i);
+
+    const lockupResponse = await fetch(base + '/api/yts?q=lockup');
+    assert.equal(lockupResponse.status, 200);
+    const lockup = await lockupResponse.json();
+    assert.equal(lockup.data[0].title, 'Video Lockup');
+    assert.equal(lockup.data[0].author.name, 'Canal Lockup');
+    assert.equal(lockup.data[0].views, 12345);
+    assert.equal(lockup.data[0].ago, 'hace 2 meses');
+    assert.equal(lockup.data[0].duration.seconds, 180);
+    assert.equal(ytsCalls, 0);
 
     const ytsFailure = await fetch(base + '/api/yts?q=explode');
     assert.equal(ytsFailure.status, 502);
     const ytsFailureBody = await ytsFailure.json();
     assert.equal(ytsFailureBody.message, 'No se pudo completar la búsqueda de YouTube');
+    assert.equal(ytsCalls, 1, 'Si InnerTube falla, debe consultarse la API de respaldo');
+    assert.equal(seen.pathname, '/api/yts');
+    assert.equal(seen.key, 'SECRETO_UNICO');
     assert.doesNotMatch(JSON.stringify(ytsFailureBody), /neoxr|wildan/i);
 
     const newlySupported = await fetch(base + '/api/new-feature?url=https%3A%2F%2Fexample.com%2Ftest');
@@ -267,6 +311,55 @@ test('Gateway: enrutamiento, streaming, ocultación de clave y límites', async 
   } finally {
     child.kill('SIGTERM');
     await close(mock);
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+
+test('YouTube InnerTube responde sin API_KEY y sin depender del proveedor de respaldo', async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'zorvyn-yts-no-key-'));
+  const sourceRoot = path.join(__dirname, '..');
+  fs.mkdirSync(path.join(scratch, 'public'));
+  fs.mkdirSync(path.join(scratch, 'lib'));
+  fs.mkdirSync(path.join(scratch, 'providers'));
+  fs.copyFileSync(path.join(sourceRoot, 'server.js'), path.join(scratch, 'server.js'));
+  fs.copyFileSync(path.join(sourceRoot, 'routes.json'), path.join(scratch, 'routes.json'));
+  fs.copyFileSync(path.join(sourceRoot, 'lib', 'temporary-streams.js'), path.join(scratch, 'lib', 'temporary-streams.js'));
+  fs.copyFileSync(path.join(sourceRoot, 'providers', 'youtubei-yts.mjs'), path.join(scratch, 'providers', 'youtubei-yts.mjs'));
+  for (const file of ['index.html', 'style.css', 'app.js']) {
+    fs.copyFileSync(path.join(sourceRoot, 'public', file), path.join(scratch, 'public', file));
+  }
+  writeYoutubeiStub(scratch);
+  const port = await freePort();
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: scratch,
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(port),
+      API_KEY: '',
+      UPSTREAM_URL: 'https://api.neoxr.eu/api',
+      YOUTUBE_SEARCH_ENABLED: 'true',
+      BRAND_NAME: 'Zorvyn API',
+      RATE_LIMIT: '30',
+      RATE_WINDOW_MS: '60000',
+      MAX_CONCURRENT: '2',
+      UPSTREAM_TIMEOUT_MS: '1000',
+      TRUST_PROXY: 'none'
+    },
+    stdio: 'ignore'
+  });
+  const base = 'http://127.0.0.1:' + port;
+  try {
+    await untilReady(base, child);
+    const response = await fetch(base + '/api/yts?q=komang');
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.status, true);
+    assert.equal(result.service, 'Zorvyn API');
+    assert.equal(result.data[0].videoId, 'fKRtnMYMW08');
+  } finally {
+    child.kill('SIGTERM');
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 });
